@@ -6,6 +6,8 @@
 (function () {
   var P = window.Play = window.Play || {};
   var LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  // The library's fingerprint: if the file on the CDN were ever changed, the browser refuses to run it.
+  var SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root, sb = null, me = null, roster = null, homeHooks = [];
 
@@ -58,7 +60,7 @@
     if (sb) return Promise.resolve(sb);
     return new Promise(function (ok, fail) {
       if (window.supabase && window.supabase.createClient) return ok();
-      var s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = function () { fail(new Error('offline')); };
+      var s = document.createElement('script'); s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = function () { fail(new Error('offline')); };
       document.head.append(s);
     }).then(function () {
       sb = sb || window.supabase.createClient(C.supabaseUrl, C.supabaseKey, {

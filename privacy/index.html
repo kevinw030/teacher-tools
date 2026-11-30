@@ -35,7 +35,7 @@
 </div></header>
 <main class="legal">
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated November 24, 2026</p>
+  <p class="updated">Last updated November 30, 2026</p>
 
   <section class="summary">
     <h2>The Short Version</h2>
@@ -43,6 +43,7 @@
       <li>You need a free account to use the tools and games. Students who join a class activity with a class code never need an account.</li>
       <li>If you make an account, we save your first name, email and the things you make, so you can use them on any computer.</li>
       <li>People who join an activity with a class code don't make an account, and nothing about them is saved.</li>
+      <li>If a teacher sets up class sign-ins for Sidekick Live, we save each student's first name, a 4-digit PIN, the buddy they design, and their badges and game scores, for that teacher's class only.</li>
       <li>We count which pages are opened so we can make the site better, without saving your IP address or anything you type.</li>
       <li>Student names a teacher types in are only ever shown back to that teacher. We never sell them, use them for ads, or use them to train AI.</li>
       <li>You can delete your account and everything in it yourself, any time, from My Account.</li>
@@ -73,7 +74,8 @@
   <h3>What we hold</h3>
   <ul>
     <li><strong>Only what a teacher types in.</strong> Tools like the Name Picker, Group Maker, Class Jobs, Class Points and Seating Chart let a teacher type in a class list. We ask for first names only, and nicknames or initials work just as well.</li>
-    <li><strong>Students never make accounts.</strong> Accounts are for people 13 and older, and they are meant for the adult running the class.</li>
+    <li><strong>Students never make accounts.</strong> Accounts are for people 13 and older, and they are meant for the adult running the class. Students never give us an email address or password.</li>
+    <li><strong>Class sign-ins, only if the teacher sets them up.</strong> For Sidekick Live, a teacher can add students to a class with a first name and a 4-digit PIN. What that saves is described under <a href="#class-sign-ins">Class Sign-Ins</a> below.</li>
     <li><strong>Class-code games save nothing.</strong> When students join a game at edsidekick.com/join, the name they type and their game picks only exist while the game is running. Nothing about them is stored once it ends.</li>
   </ul>
   <h3>How we use it</h3>
@@ -87,11 +89,20 @@
   <ul>
     <li>A teacher can change or delete any name at any time, and deleting the account in My Account removes every class list right away.</li>
     <li>When a teacher uses ED Sidekick with a class, we handle the class list on behalf of the teacher and their school, and only to run the tools. The school keeps control of its students' records, as the U.S. Family Educational Rights and Privacy Act (FERPA) expects.</li>
-    <li>Because children under 13 never make accounts and never give us information directly, ED Sidekick does not collect personal information from children as described in the Children's Online Privacy Protection Act (COPPA). Teachers should still follow their school's or district's rules about what student information they type in.</li>
+    <li>Children under 13 never make accounts or give us contact information. Class sign-ins are created by the teacher, for use in their classroom, and what they hold is used only to run the games for that class and never for anything commercial, as the Children's Online Privacy Protection Act (COPPA) expects when a school uses an education service. Teachers should still follow their school's or district's rules about what student information they type in.</li>
     <li>If we ever learn that someone got into student information without permission, we will tell the affected teachers promptly.</li>
   </ul>
   <h3>Schools and districts</h3>
   <p>If your school or district needs a Student Data Privacy Agreement or has questions about how ED Sidekick handles student information, email <a href="mailto:hello@edsidekick.com">hello@edsidekick.com</a>.</p>
+
+  <h2 id="class-sign-ins">Class Sign-Ins (Sidekick Live)</h2>
+  <p>Sidekick Live lets a teacher give each student a simple sign-in: the student types the class code, taps their first name and types their PIN. Nothing here is set up unless the teacher chooses to.</p>
+  <ul>
+    <li><strong>What we save for each student:</strong> the first name the teacher types (up to 20 letters; a nickname or initial works too), a 4-digit PIN, the buddy (cartoon character) the student designs, the badges they earn, their game scores, and when they last signed in. Nothing else: no last name, birthday, email, photo or location.</li>
+    <li><strong>Who can see it:</strong> the teacher who made the class. Anyone with the class code sees the class name and the students' first names and buddies on the sign-in screen, so students can find their own name. Each student sees only their own badges and scores.</li>
+    <li><strong>Keeping sign-ins safe:</strong> a sign-in lasts 12 hours, and only a scrambled copy of it is stored. Too many wrong PINs pause that student for a few minutes. To stop someone guessing class codes, we keep a scrambled (one-way) copy of the network address that typed a wrong code, for up to one hour, and then delete it.</li>
+    <li><strong>Deleting it:</strong> the teacher can remove a student or the whole class at any time, and that erases everything saved for them right away. Deleting the teacher's account erases all of their classes too.</li>
+  </ul>
 
   <h2>People Who Join With a Class Code</h2>
   <p>Some games and activities can share a class code so others can join in. People who join with a code don't make an account, and nothing about them is saved: no name, birthday, location or anything else. When a class answers an Exit Ticket question with a code, the teacher's account keeps the answers only, with no names attached. When a class takes a Fact Fluency quiz with a code, the teacher can choose to save each score under a first name from their own class list, the same way class lists are saved. Names students type to join are never saved.</p>
@@ -128,6 +139,7 @@
     <li><strong>Google</strong> provides "Continue with Google" sign-in and the fonts used on the site.</li>
     <li><strong>Stripe</strong> handles payments for paid plans.</li>
     <li><strong>Resend</strong> sends account emails, like confirming your email address or resetting your password.</li>
+    <li><strong>jsDelivr</strong> delivers the code library the site uses to talk to Supabase. Your browser checks the library's fingerprint, so a changed copy won't run.</li>
   </ul>
   <p>Like most websites, these services may keep basic technical logs (such as IP addresses and browser type) to run and protect their systems.</p>
 
@@ -148,7 +160,7 @@
   </ul>
 
   <h2>Keeping Information Safe</h2>
-  <p>Accounts are protected by sign-in, the connection to the site is encrypted (HTTPS), and the database only lets each person reach their own saved work. No system is perfect, so please use a password you don't use anywhere else.</p>
+  <p>Accounts are protected by sign-in, the connection to the site is encrypted (HTTPS), and the database only lets each person reach their own saved work. In class-code games, every message from the teacher's screen is signed, so another device can't pretend to be the teacher. No system is perfect, so please use a password you don't use anywhere else.</p>
 
   <h2>Changes to This Policy</h2>
   <p>If we change this policy, we will update the date at the top of this page. If a change is important, we will let account holders know on the site or by email.</p>

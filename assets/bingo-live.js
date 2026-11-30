@@ -5,6 +5,8 @@
 (function () {
   var B = window.Bingo = window.Bingo || {};
   var LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  // The library's fingerprint: if the file on the CDN were ever changed, the browser refuses to run it.
+  var SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   var client = null, loading = null;
 
   function loadLib() {
@@ -12,10 +14,22 @@
     if (loading) return loading;
     loading = new Promise(function (ok, fail) {
       var s = document.createElement('script');
-      s.src = LIB; s.async = true; s.onload = ok; s.onerror = function () { loading = null; fail(new Error('offline')); };
+      s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.async = true; s.onload = ok; s.onerror = function () { loading = null; fail(new Error('offline')); };
       document.head.append(s);
     });
     return loading;
+  }
+  var signLoading = null;
+  function loadSign() {
+    if (window.LiveSign) return Promise.resolve(window.LiveSign);
+    if (signLoading) return signLoading;
+    signLoading = new Promise(function (ok, fail) {
+      var s = document.createElement('script');
+      s.src = '/assets/live-sign.js?v=1'; s.async = true;
+      s.onload = function () { ok(window.LiveSign); }; s.onerror = function () { signLoading = null; fail(new Error('offline')); };
+      document.head.append(s);
+    });
+    return signLoading;
   }
   function getClient() {
     var C = window.TT_ACCOUNT_CONFIG || {};
@@ -36,10 +50,14 @@
   // onPeople(list of metas), onStatus('live' | 'trying' | 'off')
   B.connect = function (opts) {
     var ch = null, closed = false, queue = [], live = false, retry = null;
+    var isHost = !!(opts.meta && opts.meta.host), signer = null, reader = null, outbox = Promise.resolve(), inbox = Promise.resolve();
+    var topic = 'bingo-' + opts.code;
     var api = {
       send: function (event, payload) {
         if (!ch || !live) { queue.push([event, payload]); return; }
-        ch.send({ type: 'broadcast', event: event, payload: payload || {} });
+        // The teacher's screen signs each message (assets/live-sign.js); sends stay in order.
+        outbox = outbox.then(function () { return signer ? signer.wrap(event, payload) : payload || {}; })
+          .then(function (msg) { if (ch) ch.send({ type: 'broadcast', event: event, payload: msg }); }, function (e) { console.error(e); });
       },
       track: function (meta) { opts.meta = meta; if (ch && live) ch.track(meta); },
       close: function () {
@@ -59,10 +77,23 @@
       if (closed) return;
       status('trying');
       getClient().then(function (sb) {
+        // Signing is set up once per game, not again on each reconnect.
+        if (signer || reader) return sb;
+        return loadSign().then(function (LS) {
+          if (isHost) signer = LS.host(topic, sb); else reader = LS.guest(topic, sb);
+          return sb;
+        }, function () { return sb; });
+      }).then(function (sb) {
         if (closed) return;
-        var mine = ch = sb.channel('bingo-' + opts.code, { config: { broadcast: { self: false, ack: false }, presence: { key: opts.me } } });
+        var mine = ch = sb.channel(topic, { config: { broadcast: { self: false, ack: false }, presence: { key: opts.me } } });
         Object.keys(opts.on || {}).forEach(function (ev) {
-          ch.on('broadcast', { event: ev }, function (msg) { try { opts.on[ev](msg.payload || {}); } catch (e) { console.error(e); } });
+          ch.on('broadcast', { event: ev }, function (msg) {
+            if (isHost || !reader) { try { opts.on[ev](msg.payload || {}); } catch (e) { console.error(e); } return; }
+            // A student's device only acts on messages signed by the teacher's screen.
+            inbox = inbox.then(function () { return reader.open(ev, msg.payload || {}); }).then(function (p) {
+              if (p && ch === mine) { try { opts.on[ev](p); } catch (e) { console.error(e); } }
+            }, function (e) { console.error(e); });
+          });
         });
         ch.on('presence', { event: 'sync' }, people);
         ch.subscribe(function (s) {

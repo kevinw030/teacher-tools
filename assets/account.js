@@ -7,6 +7,8 @@
   var CFG = window.TT_ACCOUNT_CONFIG || {};
   var enabled = !!(CFG.supabaseUrl && CFG.supabaseKey);
   var LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  // The library's fingerprint: if the file on the CDN were ever changed, the browser refuses to run it.
+  var SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
 
   // ---------- Plans ----------
   // screens: saved board screens. classes: class lists. trivia: own trivia questions. tickets: past exit tickets kept.
@@ -421,7 +423,7 @@
 
   function start() {
     var s = document.createElement('script');
-    s.src = LIB; s.async = true;
+    s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.async = true;
     s.onload = function () {
       try {
         sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
