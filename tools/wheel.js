@@ -249,6 +249,7 @@
 
     function showResult(name) {
       TT.chime();
+      if (TT.confetti) TT.confetti(page || el);   // Kevin's confetti shapes as the name is revealed
       state.history.unshift(name); state.history = state.history.slice(0, 50); save(); paintSide();
       result.textContent = '';
       if (st.auto === 'always') {
