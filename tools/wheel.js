@@ -19,7 +19,6 @@
   ];
   var TIMES = { short: [2600, 3], normal: [5200, 5.5], long: [8500, 8] };
   var SIZES = { s: 0.8, m: 1, l: 1.22 };
-  function lum(hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; }
 
   TT.mountWheel = function (el, side) {
     var state = TT.load(KEY, { source: 'class', custom: 'Pizza Party\nExtra Recess\nPick the Music\nTeacher’s Helper\nHomework Pass\nFree Draw', removed: [], history: [] });
@@ -191,17 +190,19 @@
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a1); ctx.closePath();
         var COLORS = colors(), color = COLORS[i % COLORS.length];
         if (COLORS.length > 2 && list.length % COLORS.length === 1 && i === list.length - 1) color = COLORS[(i + 2) % COLORS.length];
-        var dark = lum(color) > 170;
         ctx.fillStyle = color; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = list.length > 40 ? 1 : 2; ctx.stroke();
         ctx.save();
         ctx.rotate(a0 + seg / 2);
-        ctx.fillStyle = dark ? '#0E1120' : '#fff';
+        // Every name is white with a black outline, so it reads on any slice color.
         ctx.font = '700 ' + fontSize + 'px "Gabarito", "Plus Jakarta Sans", "Segoe UI", sans-serif';
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-        if (!dark) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 4; }
         var maxW = R * 0.68, text = name;
         while (ctx.measureText(text).width > maxW && text.length > 2) text = text.slice(0, -2) + '…';
+        ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+        ctx.lineWidth = Math.max(3, fontSize * 0.16); ctx.strokeStyle = '#0E1120';
+        ctx.strokeText(text, R - 18, 0);
+        ctx.fillStyle = '#fff';
         ctx.fillText(text, R - 18, 0);
         ctx.restore();
       });
