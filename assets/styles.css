@@ -610,6 +610,13 @@ body.board-mode .nav { display: none; }
 }
 .wheel-winner { font-family: var(--display); font-weight: 700; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; color: var(--c); }
 .wheel-hint { margin: 0; font-size: 14px; }
+/* Full screen: just the wheel (plus the picked-name pop-up and a small exit button) */
+#view-name-wheel.fs .tool-head, #view-name-wheel.fs #wheelSide, #view-name-wheel.fs .wheel-hint, #view-name-wheel.fs .site-foot { display: none !important; }
+#view-name-wheel.fs .split { display: block; }
+#view-name-wheel.fs #wheelMount { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#view-name-wheel.fs .wheel-wrap { width: 800px; max-width: none; margin: 0 auto; }
+.wheel-exit { position: fixed; top: 16px; right: 16px; z-index: 50; opacity: .55; transition: opacity .2s; }
+.wheel-exit:hover, .wheel-exit:focus-visible { opacity: 1; }
 .wheel-history { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
 .wheel-history li.muted { list-style: none; margin-left: -22px; font-weight: 400; }
 

@@ -47,6 +47,15 @@
     var hint = h('p', { class: 'muted wheel-hint', text: 'Click the wheel or press the space bar to spin.' });
     el.append(h('div', { class: 'wheel' }, h('div', { class: 'wheel-wrap' }, stage, result), hint));
     canvas.addEventListener('click', spin);
+    // Full screen shows only the wheel; a small corner button gets you back out.
+    var page = el.closest('.page'), exitBtn = null;
+    document.addEventListener('fullscreenchange', function () {
+      if (exitBtn) { exitBtn.remove(); exitBtn = null; }
+      if (document.fullscreenElement !== page) return;
+      exitBtn = TT.button('Exit Full Screen', { icon: 'shrink', kind: 'glass', title: 'Exit Full Screen', onclick: function () { TT.toggleFullscreen(); } });
+      exitBtn.classList.add('wheel-exit');
+      setTimeout(function () { if (exitBtn) page.append(exitBtn); }, 0);
+    });
 
     // ----- Side panel: entries -----
     var srcClass = h('button', { type: 'button', class: 'seg', onclick: function () { setSource('class'); } }, 'Class List');
