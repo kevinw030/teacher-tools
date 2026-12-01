@@ -2,7 +2,7 @@
 // of the year. It shows on every mascot on the site, then comes off by itself when its dates are over.
 // To add one: call TT.disguise.add({ id, from: [month, day], to: [month, day], parts: [...] }), ideally from
 // its own file loaded right after this one (see tools/disguise-elf.js).
-// Each part is { layer: 'back' | 'front' | 'ground', svg, at, origin }. 'ground' parts stand on the floor
+// Each part is { layer: 'back' | 'front' | 'ground', svg, at, origin, top }. top: true puts it above the work picture. 'ground' parts stand on the floor
 // beside him (they don't hop or breathe with him). Drawings use the mascot's own 420 x 576 box.
 // `at` places the part in each pose: { pose: [dx, dy, scale, degrees] }. A pose left out of `at` hides the
 // part (so most parts are hidden in the "work" pose, the back view). `origin` is the scale/turn point (px).
@@ -29,7 +29,9 @@
   var DISGUISES = [];
 
   var st = document.createElement('style');
-  st.textContent = '.mascot-dis { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; display: none; }' +
+  // !important on display and size: some pages style every svg inside their mascot spot (for example
+  // `.wyr-buddy svg { display: block }`), which used to show every pose's hat at once.
+  st.textContent = '.mascot .mascot-dis { position: absolute; inset: 0; width: 100% !important; height: 100% !important; overflow: visible; pointer-events: none; display: none !important; }' +
     '.mascot-dis.front { transition: translate .12s ease; }' +
     '.mascot-body.pop .dis-pop { transform-box: view-box; transform-origin: 210px 553px; animation: mas-pop .38s cubic-bezier(.3, 1.6, .5, 1); }' +
     '.mascot-dis.dis-fan { transform-origin: 50% 65%; animation: mas-dis-fan 3s ease-in-out infinite; }' +
@@ -43,7 +45,7 @@
       var o = p.origin || [210, 288];
       Object.keys(p.at).forEach(function (pose) {
         var a = p.at[pose];
-        css += '.mascot[data-dis="' + g.id + '"][data-pose="' + pose + '"] .mascot-dis.dp' + i + ' { display: block; translate: ' + (a[0] / 4.2).toFixed(2) + '% ' + (a[1] / 5.76).toFixed(2) + '%;' +
+        css += '.mascot[data-dis="' + g.id + '"][data-pose="' + pose + '"] .mascot-dis.dp' + i + ' { display: block !important; translate: ' + (a[0] / 4.2).toFixed(2) + '% ' + (a[1] / 5.76).toFixed(2) + '%;' +
           (a[2] || a[3] ? ' transform-origin: ' + (o[0] / 4.2).toFixed(2) + '% ' + (o[1] / 5.76).toFixed(2) + '%; scale: ' + (a[2] || 1) + '; rotate: ' + (a[3] || 0) + 'deg;' : '') + ' }';
       });
     });
@@ -77,6 +79,7 @@
       s.setAttribute('class', 'mascot-dis ' + p.layer + ' dp' + i + (p.cls ? ' ' + p.cls : ''));
       s.setAttribute('viewBox', '0 0 420 576'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<g class="dis-pop">' + p.svg + '</g>';  // dis-pop squashes with his picture when he changes pose
       if (p.layer === 'back') body.insertBefore(s, body.firstChild);
+      else if (p.top) body.append(s);   // over everything, even the back-view "work" picture
       else if (p.layer === 'ground') el.insertBefore(s, body);
       else body.insertBefore(s, body.querySelector('.mascot-glow.shine'));   // keeps his bulb's shine on top
     });

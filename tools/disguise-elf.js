@@ -18,7 +18,9 @@
     wave: { cx: 184, dy: 2, bx: 273, by: 61, br: 44 },
     point: { cx: 193, dy: -12, bx: 283, by: 65, br: 45 },
     cheer: { cx: 195, dy: -17, bx: 283, by: 65, br: 43 },
-    think: { cx: 191, dy: -26, bx: 279, by: 56, br: 43 }
+    think: { cx: 191, dy: -26, bx: 279, by: 56, br: 43 },
+    // the back view at his computer: same hat, seen from behind (no slit on the bell)
+    work: { cx: 172, dy: -10, bx: 262, by: 70, br: 40, back: true }
   };
 
   function hat(g) {
@@ -41,8 +43,8 @@
     var bell = '<g class="elf-bell">' +
       '<circle cx="' + bx + '" cy="' + by + '" r="' + r + '" fill="#FBB900"' + st(11) + '/>' +
       '<path d="M' + P(bx - r + 8, by + 6) + ' Q' + P(bx, by + 14) + ' ' + P(bx + r - 8, by + 6) + '" fill="none" stroke="#E09A00" stroke-width="9" stroke-linecap="round"/>' +
-      '<g class="elf-slit"><path d="M' + P(bx - 17, by + 14) + ' h34" stroke="' + O + '" stroke-width="8" stroke-linecap="round"/>' +
-      '<circle cx="' + bx + '" cy="' + (by + 25) + '" r="6" fill="' + O + '"/></g>' +
+      (g.back ? '' : '<g class="elf-slit"><path d="M' + P(bx - 17, by + 14) + ' h34" stroke="' + O + '" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="' + bx + '" cy="' + (by + 25) + '" r="6" fill="' + O + '"/></g>') +
       '<path d="M' + P(bx - 22, by - 12) + ' a24 24 0 0 1 ' + '18 -14" fill="none" stroke="#FFE07A" stroke-width="8" stroke-linecap="round"/>' +
       '</g>';
     return '<g class="elf-hat">' +
@@ -80,9 +82,11 @@
   var parts = [{ layer: 'ground', cls: 'dis-gifts', svg: GIFTS, at: FLOOR }];
   Object.keys(POSES).forEach(function (pose) {
     var at = {}; at[pose] = [0, 0];
-    parts.push({ layer: 'front', cls: 'dis-hat', svg: hat(POSES[pose]), at: at });
+    parts.push({ layer: 'front', cls: 'dis-hat', svg: hat(POSES[pose]), at: at, top: pose === 'work' });
   });
-  var css = '.dis-hat .elf-slit { transform-box: fill-box; transform-origin: 50% 0; }' +
+  // His antenna stick hides under the hat in the back view too.
+  var css = '.mascot[data-dis="elf"] .wk-ant { display: none; }' +
+    '.dis-hat .elf-slit { transform-box: fill-box; transform-origin: 50% 0; }' +
     '@keyframes elf-jingle { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg); } }' +
     '.mascot:is([data-act="yay"], [data-act="twirl"], [data-act="dance"], [data-act="hop"], [data-act="wave"], [data-mood^="cheer"], [data-mood="party"], [data-mood="wave"]) .dis-hat .elf-slit { animation: elf-jingle .3s ease-in-out infinite; }';
   TT.disguise.add({ id: 'elf', from: [12, 1], to: [12, 31], parts: parts, css: css });
