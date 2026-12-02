@@ -169,8 +169,6 @@
       '<path d="M50 260 v14 q0 8 10 8 h4 v-22Z M290 260 v14 q0 8 -10 8 h-4 v-22Z" fill="#7A4220"/>' +
       '<rect x="18" y="240" width="304" height="20" rx="5" fill="#C87A42"/><rect x="18" y="240" width="304" height="7" rx="3.5" fill="#E09A5C"/>' +
       '<path d="M22 256 H318" stroke="#A9643A" stroke-width="2" opacity=".7"/>';
-    // a soft drift of snow along the sill in winter
-    if (snowy) out += '<path d="M20 243 q0 -7 10 -7 q14 -6 30 -1 q20 -6 40 0 q24 -7 46 -1 q26 -6 52 0 q24 -7 48 -1 q22 -6 42 0 q14 -4 22 2 q4 3 2 8 H20Z" fill="#fff"/><path d="M28 238 q40 -4 80 0 M180 238 q50 -4 100 0" stroke="#D8E6FF" stroke-width="1.5" fill="none"/>';
     out += (season && SILL[season.id] ? SILL[season.id]() : plain());
     return '<svg viewBox="0 0 340 300" aria-hidden="true" focusable="false">' + out + '</svg>';
   };
