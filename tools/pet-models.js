@@ -35,16 +35,57 @@
     if (!k.mats[key]) k.mats[key] = new T.MeshToonMaterial({ color: color, emissive: glow ? color : 0x000000, emissiveIntensity: glow || 0 });
     return k.mats[key];
   }
-  var LINE = 0.075;   // outline thickness
+  var LINE = 0.1;    // outline thickness (an even, rounded outline all the way around each block)
 
-  // One part: ['box', w, h, d, color, x, y, z, rx, ry, rz, kids?]  ('pyr' = 4-sided pyramid w x h; 'stud' = round stud)
+  // A box with rounded edges and smooth normals: a (2s+1)-segment box whose outer segments bend into the corner radius.
+  function rbox(T, w, h, d, r) {
+    var S = 3, N = S * 2 + 1, g = new T.BoxGeometry(1, 1, 1, N, N, N);
+    var pos = g.attributes.position, nor = g.attributes.normal, half = [w / 2 - r, h / 2 - r, d / 2 - r];
+    for (var i = 0; i < pos.count; i++) {
+      var inner = [], off = [];
+      [pos.getX(i), pos.getY(i), pos.getZ(i)].forEach(function (u, ax) {
+        var k = Math.round((u + 0.5) * N * 1000) / 1000, hi = half[ax];
+        if (k <= S) { inner.push(-hi); off.push(-(1 - k / S)); }
+        else if (k >= N - S) { inner.push(hi); off.push((k - (N - S)) / S); }
+        else { inner.push(-hi + (k - S) * 2 * hi); off.push(0); }
+      });
+      var len = Math.sqrt(off[0] * off[0] + off[1] * off[1] + off[2] * off[2]) || 1;
+      var nx = off[0] / len, ny = off[1] / len, nz = off[2] / len;
+      pos.setXYZ(i, inner[0] + nx * r, inner[1] + ny * r, inner[2] + nz * r);
+      nor.setXYZ(i, nx, ny, nz);
+    }
+    return g;
+  }
+  function round(w, h, d) { return Math.min(0.08, Math.min(w, h, d) * 0.32); }
+
+  // The inside of an ear: a flat triangle lying on the front face of a pyramid ear (w = its radius, h = its height).
+  function earInside(T, w, h, color) {
+    var inr = w * Math.SQRT1_2, slope = Math.atan2(inr, h), slant = Math.hypot(inr, h), base = inr * 2;
+    var sh = new T.Shape();
+    sh.moveTo(-base * 0.3, slant * 0.12); sh.lineTo(base * 0.3, slant * 0.12); sh.lineTo(0, slant * 0.68); sh.closePath();
+    var m = new T.Mesh(new T.ShapeGeometry(sh), new T.MeshBasicMaterial({ color: color, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.position.set(0, -h / 2, inr + 0.004);
+    m.rotation.x = -slope;
+    return m;
+  }
+
+  // One part: ['box', w, h, d, color, x, y, z, rx, ry, rz, kids?]  ('pyr' = 4-sided pyramid w x h; 'stud' = round stud;
+  // 'ear' = the pink inside of a pyramid ear, same w and h as the ear). Flat face details (eyes, nose, whiskers) get no outline.
   function part(T, p) {
-    var kind = p[0], w = p[1], hh = p[2], d = p[3], color = p[4], g, o, m;
-    if (kind === 'box') { g = new T.BoxGeometry(w, hh, d); o = new T.BoxGeometry(w + LINE, hh + LINE, d + LINE); }
-    else if (kind === 'pyr') { g = new T.ConeGeometry(w, hh, 4); o = new T.ConeGeometry(w + LINE * 0.9, hh + LINE * 1.4, 4); g.rotateY(Math.PI / 4); o.rotateY(Math.PI / 4); }
-    else { g = new T.CylinderGeometry(w, w, hh, 14); o = new T.CylinderGeometry(w + LINE * 0.55, w + LINE * 0.55, hh + LINE * 0.6, 14); }
+    var kind = p[0], w = p[1], hh = p[2], d = p[3], color = p[4], g, o = null, m;
+    if (kind === 'ear') return earInside(T, w, hh, color);
+    if (kind === 'box') {
+      var r = round(w, hh, d);
+      g = rbox(T, w, hh, d, r);
+      if (Math.min(w, hh, d) > 0.07) o = rbox(T, w + LINE, hh + LINE, d + LINE, r + LINE / 2);
+    } else if (kind === 'pyr') {
+      g = new T.ConeGeometry(w, hh, 4, 1); g.rotateY(Math.PI / 4);
+      o = new T.ConeGeometry(w + LINE * 0.75, hh + LINE * 1.6, 4, 1); o.rotateY(Math.PI / 4); o.translate(0, LINE * 0.2, 0);
+    } else {
+      g = new T.CylinderGeometry(w, w, hh, 20); o = new T.CylinderGeometry(w + LINE * 0.5, w + LINE * 0.5, hh + LINE * 0.5, 20);
+    }
     m = new T.Mesh(g, mat(T, color, p[12]));
-    var line = new T.Mesh(o, kit(T).out); m.add(line);
+    if (o) m.add(new T.Mesh(o, kit(T).out));
     m.position.set(p[5] || 0, p[6] || 0, p[7] || 0);
     m.rotation.set(p[8] || 0, p[9] || 0, p[10] || 0);
     (p[11] || []).forEach(function (k) { m.add(part(T, k)); });
@@ -95,8 +136,8 @@
       return bodyPlan({ body: body, belly: 0xEAF5FF }).concat([
         ['box', 0.42, 0.24, 0.16, 0xEAF5FF, 0, 1.24, 1.04],
         ['pyr', 0.12, 0.1, 0, 0xFF6FB5, 0, 1.34, 1.13, Math.PI, 0, 0],   // little pink nose
-        ['pyr', 0.27, 0.42, 0, body, -0.3, 2.18, 0.5, 0, 0, 0.12, [['pyr', 0.14, 0.24, 0, 0xFF9AC8, 0, -0.04, 0.14]]],
-        ['pyr', 0.27, 0.42, 0, body, 0.3, 2.18, 0.5, 0, 0, -0.12, [['pyr', 0.14, 0.24, 0, 0xFF9AC8, 0, -0.04, 0.14]]],
+        ['pyr', 0.27, 0.42, 0, body, -0.3, 2.18, 0.5, 0, 0, 0.12, [['ear', 0.27, 0.42, 0, 0xFF9AC8]]],
+        ['pyr', 0.27, 0.42, 0, body, 0.3, 2.18, 0.5, 0, 0, -0.12, [['ear', 0.27, 0.42, 0, 0xFF9AC8]]],
         // whiskers
         ['box', 0.3, 0.03, 0.03, OUT, -0.42, 1.24, 1.06, 0, 0, 0.12],
         ['box', 0.3, 0.03, 0.03, OUT, 0.42, 1.24, 1.06, 0, 0, -0.12],

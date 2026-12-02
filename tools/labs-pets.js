@@ -79,7 +79,7 @@
     // ---------- The 3D view ----------
     function makeView(T) {
       var renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2.5));   // a bit of supersampling keeps outlines smooth
       canvasBox.append(renderer.domElement);
       var scene = new T.Scene();
       var cam = new T.PerspectiveCamera(32, 1, 0.1, 100);

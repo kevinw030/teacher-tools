@@ -37,8 +37,10 @@
 .ph-result.on { opacity: 1; transform: none; }
 .ph-badge { font: 900 clamp(16px, 2vw, 22px)/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 7px 16px; border-radius: 12px;
   background: var(--rc); color: #160C33; border: 4px solid #160C33; box-shadow: 0 4px 0 #160C33; }
-.ph-result b { font: 900 clamp(22px, 3.4vw, 38px)/1.05 var(--display); color: #fff; text-shadow: 0 3px 0 #160C33, 0 0 18px rgba(0,0,0,.35);
-  -webkit-text-stroke: 1px #160C33; }
+.ph-result b { font: 900 clamp(22px, 3.4vw, 38px)/1.05 var(--display); color: #fff; letter-spacing: .01em;
+  /* an even dark outline made of shadows (text-stroke draws the font's inside contours and looked garbled) */
+  text-shadow: 2px 0 0 #160C33, -2px 0 0 #160C33, 0 2px 0 #160C33, 0 -2px 0 #160C33, 1.5px 1.5px 0 #160C33, -1.5px 1.5px 0 #160C33, 1.5px -1.5px 0 #160C33, -1.5px -1.5px 0 #160C33,
+    0 5px 0 #160C33, 2px 5px 0 #160C33, -2px 5px 0 #160C33, 0 8px 16px rgba(0,0,0,.35); }
 .ph-drag { font: 700 14px/1 var(--body); opacity: .85; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.25); }
 
 .ph-under { display: flex; justify-content: center; }
