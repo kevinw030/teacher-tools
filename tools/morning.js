@@ -42,6 +42,28 @@
     var bar = h('div', { class: 'mm2-bar' }), tray = h('div', { class: 'mm2-tray', hidden: true });
     var root = h('div', { class: 'mm2' }, bar, grid, tray);
     el.textContent = ''; el.append(root);
+    var page = el.closest && el.closest('.page'), slot = page && page.querySelector('.tool-head .js-fs-slot'), headBtn = null;
+    if (page) page.classList.add('mm2-page');
+
+    // ---------- One screen (2026-12-02, Kevin) ----------
+    // With the standard three tiles the page fills the window exactly: the greeting band on top, then
+    // the weather and Would You Rather side by side down to the bottom of the screen, with no scrolling.
+    // A customized layout (extra widgets, other sizes) flows down the page as before.
+    function fits() {
+      return !editing && order().join() === STANDARD.join() && sizeOf('weather') === 1 && sizeOf('wyr') === 2;
+    }
+    function measure() {
+      if (!root.classList.contains('mm2-fit') || !root.offsetParent) return;
+      // offsetTop, not getBoundingClientRect: the page slides in when it opens, and that would be counted.
+      var top = 0; for (var n = grid; n; n = n.offsetParent) top += n.offsetTop;
+      root.style.setProperty('--mm-top', Math.round(top) + 'px');
+    }
+    function fitCheck() { root.classList.toggle('mm2-fit', fits()); measure(); }
+    window.addEventListener('resize', measure);
+    // The header above the tiles can change height (the Customize button moving in, wrapping text).
+    // Watching the whole page also catches the moment it is first shown.
+    if (window.ResizeObserver && page) { var ro = new ResizeObserver(function () { measure(); }); ro.observe(page); var headEl = page.querySelector('.tool-head'); if (headEl) ro.observe(headEl); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 
     // ---------- The tiles ----------
     function shell(id, title, color, icon, body, cls) {
@@ -54,15 +76,13 @@
     function hello() {
       var greet = h('h1', { class: 'mm2-greeting' });
       var dWeek = h('span'), dNum = h('b'), dMonth = h('span');
-      var msg = h('textarea', { class: 'mm2-message', id: 'mmMessage', rows: 2, 'aria-label': 'Message for the class', placeholder: 'Type a message for the class' });
+      var msg = h('textarea', { class: 'mm2-message', id: 'mmMessage', rows: 1, 'aria-label': 'Message for the class', placeholder: 'Type a message for the class' });
       msg.value = state.message || '';
       function grow() { msg.style.height = 'auto'; msg.style.height = msg.scrollHeight + 2 + 'px'; }
       msg.addEventListener('input', function () { state.message = msg.value; save(); grow(); });
-      var buddy = TT.mascot ? TT.mascot({ mood: 'wave' }) : null;
       var t = shell('hello', 'Greeting', 'amber', ICO.hello, h('div', { class: 'mm2-hello' },
         h('div', { class: 'mm2-date', 'aria-hidden': 'true' }, dWeek, dNum, dMonth),
-        h('div', { class: 'mm2-hello-text' }, greet, h('label', { class: 'mm2-msg-label', for: 'mmMessage', text: 'Today’s Message' }), msg),
-        buddy ? h('div', { class: 'mm2-buddy' }, buddy) : null), 'mm2-hero mm-hero');
+        h('div', { class: 'mm2-hello-text' }, greet, h('label', { class: 'mm2-msg-label', for: 'mmMessage', text: 'Today’s Message' }), msg)), 'mm2-hero mm-hero');
       painters.push(function () {
         var d = new Date(), c = TT.clock ? TT.clock() : null, hr = c ? c.hour : d.getHours();
         var who = (TT.settings && TT.settings.className) || 'Class';
@@ -182,9 +202,10 @@
       return t;
     }
     function wyr() {
-      var box = h('div', { class: 'w-body mm-wyr mm2-wbody' });
-      var t = shell('wyr', 'Would You Rather…', 'rose', ICO.wyr, box);
-      if (TT.mountWYR) TT.mountWYR(box, { compact: true });
+      // The same colorful stage and animated buddy as the full Would You Rather page, sized to the tile.
+      var box = h('div', { class: 'mm2-wyrbox' });
+      var t = shell('wyr', 'Would You Rather…', 'rose', ICO.wyr, box, 'mm2-wyr-stage');
+      if (TT.mountWYR) TT.mountWYR(box, { compact: true, stage: true });
       return t;
     }
     function extra(x) {
@@ -223,12 +244,12 @@
         var t = id === 'hello' ? hello() : id === 'weather' ? weather() : id === 'wyr' ? wyr() : extra(L.extras.filter(function (e) { return e.id === id; })[0] || {});
         if (t) grid.append(t);
       });
-      arrange(); paint(); paintBar();
+      arrange(); paint(); paintBar(); fitCheck();
     }
     function arrange() {
       var at = grid.firstChild;
       order().forEach(function (id) { var t = tiles[id]; if (!t) return; if (t.el === at) at = at.nextSibling; else grid.insertBefore(t.el, at); t.el.setAttribute('data-size', sizeOf(id)); });
-      paintTools();
+      paintTools(); fitCheck();
     }
     function move(id, by) {
       var i = L.order.indexOf(id), j = i + by;
@@ -254,7 +275,8 @@
     }
     function paintBar() {
       bar.textContent = ''; tray.textContent = ''; tray.hidden = !editing;
-      root.classList.toggle('is-editing', editing);
+      if (headBtn) { headBtn.remove(); headBtn = null; }
+      root.classList.toggle('is-editing', editing); fitCheck();
       if (!editing) {
         var b = h('button', { type: 'button', class: 'mm2-custom', onclick: function () {
           if (!plus()) { if (TT.premium) TT.premium.open('morning'); return; }
@@ -262,9 +284,10 @@
         } }, h('span', { class: 'mm2-custom-ico', html: TT.icon('grid') }), h('span', { text: 'Customize' }));
         if (!plus() && TT.premium) b.append(TT.premium.badge('mini'));
         else if (TT.premium && TT.premium.owner()) b.append(TT.premium.ownerBadge());
-        bar.append(b);
+        if (slot) { slot.prepend(b); headBtn = b; bar.hidden = true; } else bar.append(b);
         return;
       }
+      bar.hidden = false;
       bar.append(h('p', { class: 'mm2-hint', text: 'Drag a tile by its top bar to move it, change its size, or add more widgets below.' }),
         h('button', { type: 'button', class: 'mm2-reset', onclick: function () { L.order = STANDARD.concat(L.extras.map(function (e) { return e.id; })); L.size = {}; save(); arrange(); } }, 'Back to the Standard Order'),
         TT.button('Done', { kind: 'primary', onclick: function () { editing = false; paintBar(); paintTools(); } }));
@@ -316,6 +339,6 @@
     if (TT.applySeason) TT.applySeason();
     if (TT.account && TT.account.onChange) TT.account.onChange(function () { var c = custom(); if (c !== root._c) { root._c = c; if (!c) editing = false; build(); } });
     root._c = custom();
-    return { show: function () { paint(); handles.forEach(function (hd) { if (hd && hd.show) hd.show(); }); } };
+    return { show: function () { paint(); fitCheck(); setTimeout(measure, 60); handles.forEach(function (hd) { if (hd && hd.show) hd.show(); }); } };
   };
 })();

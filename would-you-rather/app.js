@@ -87,6 +87,8 @@
   TT.mountWYR = function (el, opts) {
     opts = opts || {};
     var compact = !!opts.compact;
+    // stage: a smaller Would You Rather that still gets the colorful stage and the buddy (Morning Meeting).
+    var stage = !!opts.stage;
 
     function side(cls, label, key) {
       var text = h('span', { class: 'choice-text' });
@@ -115,7 +117,7 @@
     );
 
     // The full page gets a colorful stage and a little animated buddy. The compact one stays plain.
-    var fun = !compact, mascot = null, buddy = null, bubble = null, wrap, moodTimer = null, prevKey = null, prevVotes = null;
+    var fun = !compact || stage, mascot = null, buddy = null, bubble = null, wrap, moodTimer = null, prevKey = null, prevVotes = null;
     if (fun) {
       buddy = h('button', { type: 'button', class: 'wyr-buddy idle', 'aria-label': 'Say hello to the question buddy', onclick: function () {
         mood('party', pickLine(['Hi, class!', 'Wheee!', 'I love a good question!', 'Tell a partner why!', 'No wrong answers here!']), 1800);
@@ -134,7 +136,8 @@
     function mood(m, text, ms) {
       if (!fun) return;
       clearTimeout(moodTimer);
-      buddy.className = 'wyr-buddy ' + m; mascot.mood(MOODS[m] || 'idle');
+      // 'party' is also the site's confetti layer class (.party in classroom.css), so the buddy uses b-party.
+      buddy.className = 'wyr-buddy ' + (m === 'party' ? 'b-party' : m); mascot.mood(MOODS[m] || 'idle');
       bubble.textContent = text;
       bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
       if (ms) moodTimer = setTimeout(function () { buddy.className = 'wyr-buddy idle'; mascot.mood('idle'); bubble.textContent = statusLine(); }, ms);
@@ -150,7 +153,7 @@
     var spinning = false, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var item = h('div', { class: 'bb-item' }, h('span', { text: 'What will today’s question be?' }));
     var reel = h('div', { class: 'wyr-reel bb-reel', 'aria-live': 'polite' }, item);
-    var spinBtn = TT.button(compact ? 'Spin for Today’s Question' : 'Spin the Wheel', { icon: 'sparkle', kind: compact ? 'primary' : 'primary big', onclick: function () { spin(); } });
+    var spinBtn = TT.button(compact ? 'Spin for Today’s Question' : 'Spin the Wheel', { icon: 'sparkle', kind: compact && !stage ? 'primary' : 'primary big', onclick: function () { spin(); } });
     var buddySpot = fun ? h('div', { class: 'wyr-spin-buddy' }) : null;
     var spinBox = h('div', { class: 'wyr-spin', hidden: true }, buddySpot,
       h('div', { class: 'wyr-reel-wrap' }, h('span', { class: 'wyr-ptr l', 'aria-hidden': 'true' }), reel, h('span', { class: 'wyr-ptr r', 'aria-hidden': 'true' })), spinBtn);
@@ -192,7 +195,7 @@
     }
 
     var choicesEl, midEl = fun ? h('span', { class: 'wyr-buddy-home' }) : null;
-    el.append(wrap = h('div', { class: 'wyr' + (compact ? ' compact' : ' fun') },
+    el.append(wrap = h('div', { class: 'wyr' + (fun ? ' fun' : ' compact') + (stage ? ' stage' : '') },
       fun ? bubble : null, spinBox,
       choicesEl = h('div', { class: 'choices' }, A.btn, fun ? h('div', { class: 'wyr-mid' }, midEl, h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' })) : h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' }), B.btn),
       compact ? null : h('div', { class: 'wyr-foot' },

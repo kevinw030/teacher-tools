@@ -1,0 +1,119 @@
+/* Morning Meeting on one screen (2026-12-02, Kevin). Loaded after morning.css and learn.css.
+   tools/morning.js adds .mm2-fit when the standard three tiles are showing and sets --mm-top
+   (where the tiles start), so the greeting, weather and Would You Rather fill the window exactly.
+   The Would You Rather tile uses the full page's colorful stage and buddy (mountWYR stage option). */
+
+/* ----- A tighter page frame for this page ----- */
+#view-morning-meeting { padding-block: 20px 40px; gap: 16px; }
+#view-morning-meeting .tool-head { align-items: center; }
+#view-morning-meeting .tool-head h1 { font-size: clamp(28px, 3vw, 40px); }
+#view-morning-meeting .tool-head p { margin-top: 4px; font-size: 16px; max-width: none; }
+#view-morning-meeting .js-fs-slot { align-items: center; gap: 8px; }
+#view-morning-meeting .js-fs-slot .mm2-custom { padding-block: 4px; }
+.mm2-bar[hidden] { display: none; }
+
+/* ----- Greeting: a slim band across the top ----- */
+.mm2-tile.mm2-hero { padding: 0; border-radius: 28px; }
+.mm2-hello { grid-template-columns: auto minmax(0, 1fr); gap: clamp(16px, 2vw, 28px); padding: clamp(14px, 1.6vw, 22px) clamp(18px, 2.2vw, 32px); }
+.mm2-date { width: clamp(80px, 7vw, 108px); border-radius: 20px; }
+.mm2-date span:first-child { font-size: 12px; padding: 5px 4px; }
+.mm2-date b { font-size: clamp(36px, 3.6vw, 56px); padding-top: 4px; }
+.mm2-date span:last-child { font-size: 14px; padding-bottom: 8px; }
+.mm2-hello-text { gap: 8px; }
+.mm2-greeting { font-size: clamp(30px, 3.3vw, 52px); }
+.mm2-msg-label { display: none; }
+.mm2 textarea.mm2-message { font-size: clamp(17px, 1.45vw, 23px); padding: 8px 14px; border-radius: 14px; }
+
+/* ----- Weather ----- */
+.mm2-weather { max-width: none; padding: 4px 18px 16px; gap: 12px; }
+.mm2-wx-big { min-height: 150px; }
+.mm2-wx-pick { gap: 6px; }
+.mm2-wx { aspect-ratio: auto; height: clamp(48px, 7.4vh, 84px); padding: 8px; border-radius: 16px; }
+.mm2-city { padding-top: 8px; gap: 2px; }
+
+/* ----- Would You Rather: the colorful stage ----- */
+.mm2-tile.mm2-wyr-stage { color: #1B1740; border-color: #F3C7DA;
+  background: radial-gradient(circle at 4% 96%, #FFE66D 0 7%, transparent 7.2%), radial-gradient(circle at 96% 94%, #7CF0C5 0 9%, transparent 9.2%), radial-gradient(circle at 97% 6%, #FF9EC4 0 5%, transparent 5.2%), linear-gradient(135deg, #FFF1C9 0%, #FFD9EC 48%, #CFE4FF 100%); }
+.mm2-wyr-stage .mm2-head h2 { color: #1B1740; }
+.mm2-wyr-stage .mm2-ico { background: #fff; color: #E0336E; box-shadow: 0 2px 0 rgba(27, 23, 64, .12); }
+.mm2-wyrbox { display: flex; flex-direction: column; min-height: clamp(340px, 48vh, 540px); padding: 0 clamp(12px, 1.4vw, 20px) clamp(16px, 1.8vw, 24px); }
+.wyr.stage { flex: 1; min-height: 0; padding: 0; gap: clamp(8px, 1.2vh, 14px); background: none; overflow: visible; }
+.wyr.stage .wyr-bubble { font-size: clamp(15px, 1.35vw, 21px); padding: 7px 18px; border-width: 2.5px; box-shadow: 0 4px 0 #1B1740; border-radius: 18px; }
+.wyr.stage .wyr-bubble::after { width: 14px; height: 14px; margin: -6px 0 0 -7px; border-width: 0 2.5px 2.5px 0; box-shadow: 3px 3px 0 #1B1740; }
+.wyr.stage .choices { flex: 1; min-height: 0; margin-top: 2px; gap: clamp(6px, 1vw, 14px); }
+.wyr.stage .choice { min-height: 0; padding: clamp(14px, 1.6vw, 24px); gap: 10px; border-width: 3px; border-radius: 24px; box-shadow: 0 6px 0 #1B1740; }
+.wyr.stage .choice:hover { box-shadow: 0 10px 0 #1B1740; }
+.wyr.stage .choice { container-type: inline-size; }
+.wyr.stage .choice-text { font-size: clamp(20px, min(13cqi, 4.3vh), 54px); line-height: 1.08; overflow-wrap: break-word; }
+.wyr.stage .tag { font-size: 12px; padding: 4px 10px; }
+.wyr.stage .lead-badge { top: clamp(12px, 1.4vw, 20px); right: clamp(12px, 1.4vw, 20px); font-size: 12px; padding: 4px 10px; }
+.wyr.stage .votes { gap: 6px; }
+.wyr.stage .votes-row { font-size: 14px; }
+.wyr.stage .votes-row strong { font-size: clamp(22px, 2vw, 32px); }
+.wyr.stage .vbar { height: 12px; }
+.wyr.stage .wyr-mid { width: clamp(84px, 9vw, 140px); gap: 4px; }
+.wyr.stage .wyr-buddy { max-width: 100%; }
+.wyr.stage .or { width: clamp(44px, 4vw, 62px); height: clamp(44px, 4vw, 62px); font-size: clamp(15px, 1.4vw, 20px); }
+.wyr.stage .plus-one { font-size: clamp(28px, 3vw, 44px); }
+/* before today's question is spun: buddy on the left, the reel and the button beside him */
+.wyr.stage .wyr-spin { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; justify-items: center; gap: 12px clamp(12px, 2vw, 28px); padding: 0; }
+.wyr.stage .wyr-spin-buddy { grid-row: 1 / 3; width: clamp(96px, 11vw, 160px); }
+.wyr.stage .wyr-reel-wrap { width: 100%; padding: 14px clamp(28px, 3vw, 44px); border-width: 3px; border-radius: 24px; box-shadow: 0 6px 0 #1B1740; }
+.wyr.stage .wyr-reel { font-size: clamp(16px, min(1.9vw, 3vh), 32px); }
+.wyr.stage .wyr-spin .btn.big { font-size: clamp(16px, 1.5vw, 22px); padding: .55em 1.3em; }
+
+/* ----- Short screens (a laptop with the browser's bars showing): a smaller header and greeting ----- */
+@media (min-width: 761px) and (max-height: 800px) {
+  #view-morning-meeting { padding-top: 12px; gap: 12px; }
+  #view-morning-meeting .tool-head p { display: none; }
+  #view-morning-meeting .tool-head h1 { font-size: 30px; margin-top: 2px; }
+  .mm2-hello { padding: 12px 20px; gap: 18px; }
+  .mm2-date { width: 84px; border-radius: 16px; }
+  .mm2-date span:first-child { font-size: 10px; padding: 4px 2px; letter-spacing: .03em; }
+  .mm2-date b { font-size: 34px; padding-top: 2px; }
+  .mm2-date span:last-child { font-size: 12px; padding-bottom: 6px; }
+  .mm2-greeting { font-size: clamp(28px, 2.8vw, 38px); }
+  .mm2-hello-text { gap: 6px; }
+}
+
+/* ----- One screen: the tiles fill the window from --mm-top to the bottom ----- */
+@media (min-width: 1041px) and (min-height: 600px) {
+  .mm2-fit .mm2-grid { height: max(440px, calc(100dvh - var(--mm-top, 220px) - 20px)); grid-template-rows: max-content minmax(0, 1fr); }
+  .mm2-fit .mm2-tile { min-height: 0; }
+  .mm2-fit .mm2-wyrbox { min-height: 0; }
+  .mm2-fit .mm2-weather { min-height: 0; }
+  /* the picture on the left, its name and the temperature beside it, the eight choices below */
+  .mm2-fit .mm2-weather { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 8px 14px; }
+  .mm2-fit .mm2-wx-big:not(.unset) { display: contents; }
+  .mm2-fit .mm2-wx-big .mm2-wx-art { grid-column: 1; grid-row: 1 / 3; width: 100%; height: 100%; min-height: 0; max-height: 300px; align-self: center; }
+  .mm2-fit .mm2-wx-big:not(.unset) > b { grid-column: 2; grid-row: 1; align-self: end; text-align: left; line-height: 1.05; font-size: clamp(24px, min(2.3vw, 4.4vh), 40px); }
+  .mm2-fit .mm2-temp-row { grid-column: 2; grid-row: 2; align-self: start; justify-content: flex-start; }
+  .mm2-fit .mm2-wx-big:not(.unset) ~ .mm2-temp-row .mm2-temp-lab { display: none; }
+  .mm2-fit .mm2-wx-big.unset { grid-column: 1 / -1; grid-row: 1; }
+  .mm2-fit .mm2-wx-big.unset ~ .mm2-temp-row { grid-column: 1 / -1; justify-content: center; }
+  .mm2-fit .mm2-wx-pick, .mm2-fit .mm2-city { grid-column: 1 / -1; }
+  .mm2-fit .mm2-wx-pick { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .mm2-fit .mm2-wx { height: clamp(40px, 5.4vh, 60px); padding: 6px 2px; border-radius: 12px; }
+  .mm2-fit .mm2-temp-row { font-size: 24px; }
+  .mm2-fit .mm2 input.mm2-temp, .mm2-fit input.mm2-temp { padding: 2px 8px; border-radius: 12px; }
+}
+/* full screen: tools/fit.js scales the page, so give the tiles a set height */
+.page.fs .mm2-fit .mm2-grid { height: 720px; grid-template-rows: max-content minmax(0, 1fr); }
+.page.fs .mm2-fit .mm2-tile, .page.fs .mm2-fit .mm2-wyrbox { min-height: 0; }
+.page.fs .wyr.stage .choice { min-height: 0; }
+.page.fs .wyr.stage .choice-text { font-size: 38px; }
+
+@media (max-width: 760px) {
+  #view-morning-meeting { padding-block: 16px 32px; }
+  #view-morning-meeting .tool-head { flex-wrap: wrap; gap: 12px; }
+  #view-morning-meeting .tool-head > div:first-child { flex: 1 1 100%; }
+  .mm2-date span:first-child { letter-spacing: .02em; padding-inline: 2px; }
+  .mm2-hello { padding: 16px; }
+  .mm2-wyrbox { min-height: 0; padding: 0 12px 16px; }
+  .wyr.stage .choice { min-height: 140px; transform: none !important; }
+  .wyr.stage .wyr-mid { width: 100%; flex-direction: row; gap: 14px; }
+  .wyr.stage .wyr-buddy { max-width: 84px; }
+  .wyr.stage .wyr-spin { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .wyr.stage .wyr-spin-buddy { grid-row: auto; width: 96px; }
+}
+
