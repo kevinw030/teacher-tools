@@ -143,12 +143,34 @@
     body += '<path d="M52 232 V196 q40 -30 84 -8 q30 -26 70 -6 q40 -22 82 4 V232Z" fill="' + (snowy ? (ph === 'night' ? '#C9D6FF' : '#F4F9FF') : HILL[ph]) + '"/>';
     if (snowy) body += [[80, 40], [130, 90], [176, 30], [220, 110], [260, 60], [104, 150], [240, 170], [156, 140]].map(function (s, i) { return '<circle class="hw-snow" style="animation-delay:-' + (i * 0.9) + 's" cx="' + s[0] + '" cy="' + s[1] + '" r="3" fill="#fff"/>'; }).join('');
     out += '<g clip-path="url(#' + id + 'c)">' + body + '</g>';
-    // frame, panes
-    out += '<rect x="44" y="14" width="252" height="226" rx="6" fill="none" stroke="#9A5A30" stroke-width="16"/><rect x="44" y="14" width="252" height="226" rx="6" fill="none" stroke="#C07A45" stroke-width="5"/>' +
-      '<path d="M170 22 V232 M52 124 H288" stroke="#9A5A30" stroke-width="9"/>';
-    // sill with a warm glow, and the season's little thing
+    // glass shine and, in winter, frost in the pane corners
+    var glass = '<path d="M64 108 L104 30 H126 L86 108Z M190 108 L222 46 H234 L202 108Z M64 220 L92 140 H104 L76 220Z" fill="#fff" opacity=".13"/>';
+    if (snowy) glass += [[52, 232, 1, 1], [288, 232, -1, 1], [52, 124, 1, 1], [288, 124, -1, 1]].map(function (c) {
+      return '<path d="M' + c[0] + ' ' + c[1] + ' v-26 q' + (8 * c[2]) + ' 4 ' + (10 * c[2]) + ' 12 q6 -10 ' + (14 * c[2]) + ' -4 q2 10 ' + (14 * c[2]) + ' 18Z" fill="#fff" opacity=".7"/>';
+    }).join('');
+    out += '<g clip-path="url(#' + id + 'c)">' + glass + '</g>';
+    // window frame: wood with a bevel (light top and left, shaded bottom and right), soft grain and mitered corners
+    out += '<path fill-rule="evenodd" d="M44 6 H296 a8 8 0 0 1 8 8 V240 H36 V14 a8 8 0 0 1 8 -8Z M52 22 V232 H288 V22Z" fill="#A9643A"/>' +
+      '<path d="M44 6 H296 a8 8 0 0 1 8 8 L292 18 H48 L36 14 a8 8 0 0 1 8 -8Z" fill="#C98552"/>' +
+      '<path d="M36 14 L48 18 V236 L36 240Z" fill="#BB7746"/>' +
+      '<path d="M304 14 L292 18 V236 L304 240Z" fill="#8C4E2A"/>' +
+      '<path d="M52 22 H288 V232 H52Z" fill="none" stroke="#6E3B1A" stroke-width="4"/>' +
+      '<path d="M50 20 H290" stroke="#E3A26C" stroke-width="1.6" opacity=".7"/>' +
+      '<path d="M41 40 q2 50 -1 100 q-2 50 1 90 M298 36 q-2 60 1 110 q2 40 -1 84 M80 11 q60 2 110 -1 q50 -2 96 1" fill="none" stroke="#7A4220" stroke-width="1" opacity=".35"/>' +
+      '<path d="M36 14 L52 22 M304 14 L288 22" stroke="#7A4220" stroke-width="1.2" opacity=".45"/>' +
+      // muntins with a lit edge and a little shadow on the glass
+      '<path d="M176 24 V232 M54 130 H288" stroke="#1B2466" stroke-width="3" opacity=".12"/>' +
+      '<rect x="165" y="22" width="10" height="210" fill="#A9643A"/><rect x="52" y="119" width="236" height="10" fill="#A9643A"/>' +
+      '<path d="M166.5 22 V119 M166.5 129 V232 M52 120.5 H165 M175 120.5 H288" stroke="#D18E5A" stroke-width="2"/>' +
+      '<rect x="163" y="117" width="14" height="14" rx="2" fill="#B56E40"/>';
+    // sill with a warm glow: a front edge, a groove and two brackets underneath
     out += '<ellipse cx="170" cy="246" rx="140" ry="24" fill="#FFD58A" opacity="' + (ph === 'night' || ph === 'sunset' ? '.22' : '.12') + '"/>' +
-      '<rect x="18" y="240" width="304" height="20" rx="5" fill="#C87A42"/><rect x="18" y="240" width="304" height="7" rx="3.5" fill="#E09A5C"/><path d="M34 260 H306 V288 a8 8 0 0 1 -8 8 H42 a8 8 0 0 1 -8 -8Z" fill="#8E4E28"/>';
+      '<path d="M34 260 H306 V288 a8 8 0 0 1 -8 8 H42 a8 8 0 0 1 -8 -8Z" fill="#8E4E28"/><path d="M34 266 H306" stroke="#6E3B1A" stroke-width="3" opacity=".6"/>' +
+      '<path d="M50 260 v14 q0 8 10 8 h4 v-22Z M290 260 v14 q0 8 -10 8 h-4 v-22Z" fill="#7A4220"/>' +
+      '<rect x="18" y="240" width="304" height="20" rx="5" fill="#C87A42"/><rect x="18" y="240" width="304" height="7" rx="3.5" fill="#E09A5C"/>' +
+      '<path d="M22 256 H318" stroke="#A9643A" stroke-width="2" opacity=".7"/>';
+    // a soft drift of snow along the sill in winter
+    if (snowy) out += '<path d="M20 243 q0 -7 10 -7 q14 -6 30 -1 q20 -6 40 0 q24 -7 46 -1 q26 -6 52 0 q24 -7 48 -1 q22 -6 42 0 q14 -4 22 2 q4 3 2 8 H20Z" fill="#fff"/><path d="M28 238 q40 -4 80 0 M180 238 q50 -4 100 0" stroke="#D8E6FF" stroke-width="1.5" fill="none"/>';
     out += (season && SILL[season.id] ? SILL[season.id]() : plain());
     return '<svg viewBox="0 0 340 300" aria-hidden="true" focusable="false">' + out + '</svg>';
   };
