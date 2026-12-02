@@ -1,0 +1,62 @@
+/* Labs: Pet Eggs preview (tools/labs-pets.js, models in tools/pet-models.js). */
+.ph-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .ph-grid { grid-template-columns: 1fr; } }
+.ph-main { display: grid; gap: 12px; }
+
+/* The stage: purple glow with slow light rays, like Kevin's egg thumbnail */
+.ph-stage { --ray: #FFD678; position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; border: 3px solid #160C33; box-shadow: 0 6px 0 #160C33;
+  aspect-ratio: 16 / 10; min-height: 340px; max-height: 72vh; width: 100%;
+  background: radial-gradient(circle at 50% 62%, #8A5CFF 0%, #3B1F7A 48%, #160C33 100%); color: #fff; user-select: none; -webkit-user-select: none; }
+.ph-stage::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 62%; width: 180%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ray) 20%, transparent) 0deg 10deg, transparent 10deg 24deg);
+  animation: ph-rays 40s linear infinite; transition: opacity .4s ease; }
+.ph-stage.reveal::before { animation-duration: 14s; background: repeating-conic-gradient(color-mix(in srgb, var(--ray) 38%, transparent) 0deg 10deg, transparent 10deg 24deg); }
+.ph-stage.r-legendary { background: radial-gradient(circle at 50% 62%, #FFB84A 0%, #9A4A12 50%, #2A1206 100%); }
+.ph-stage.r-epic { background: radial-gradient(circle at 50% 62%, #B07CFF 0%, #4A1F9A 48%, #160C33 100%); }
+@keyframes ph-rays { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .ph-stage::before { animation: none; } }
+
+.ph-canvas { position: absolute; inset: 0; }
+.ph-canvas canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.ph-canvas canvas:active { cursor: grabbing; }
+
+.ph-tag, .ph-hint { position: absolute; left: 50%; translate: -50% 0; pointer-events: none; white-space: nowrap; transition: opacity .3s ease, transform .3s var(--spring, ease); }
+.ph-tag { top: 16px; font: 900 clamp(22px, 3.2vw, 34px)/1 var(--display); letter-spacing: .02em; padding: 8px 18px; border-radius: 14px;
+  background: #FFC93C; color: #160C33; border: 4px solid #160C33; box-shadow: 0 5px 0 #160C33; }
+.ph-hint { bottom: 16px; font: 800 clamp(15px, 1.8vw, 19px)/1 var(--display); padding: 10px 16px; border-radius: 99px; background: rgba(255,255,255,.16);
+  border: 2px solid rgba(255,255,255,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: ph-nudge 1.6s ease-in-out infinite; }
+@keyframes ph-nudge { 50% { transform: translateY(-4px); } }
+.ph-tag.hide, .ph-hint.hide { opacity: 0; transform: translateY(-8px); }
+
+.ph-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.ph-flash.go { animation: ph-flash .6s ease-out; }
+@keyframes ph-flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+
+.ph-result { --rc: #FFC93C; position: absolute; left: 50%; top: 16px; translate: -50% 0; width: max-content; max-width: 92%; display: grid; justify-items: center; gap: 6px; pointer-events: none;
+  opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .5s var(--spring, cubic-bezier(.34,1.56,.64,1)); text-align: center; }
+.ph-result.on { opacity: 1; transform: none; }
+.ph-badge { font: 900 clamp(16px, 2vw, 22px)/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 7px 16px; border-radius: 12px;
+  background: var(--rc); color: #160C33; border: 4px solid #160C33; box-shadow: 0 4px 0 #160C33; }
+.ph-result b { font: 900 clamp(22px, 3.4vw, 38px)/1.05 var(--display); color: #fff; text-shadow: 0 3px 0 #160C33, 0 0 18px rgba(0,0,0,.35);
+  -webkit-text-stroke: 1px #160C33; }
+.ph-drag { font: 700 14px/1 var(--body); opacity: .85; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.25); }
+
+.ph-under { display: flex; justify-content: center; }
+.ph-hatch { min-width: 220px; justify-content: center; font-size: 19px; padding: 14px 26px; }
+
+/* What's inside: odds and found pets */
+.ph-odds { display: grid; gap: 8px; padding: 14px; border-radius: 22px; border: 2px solid var(--line); background: var(--surface); }
+.ph-odds-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px 4px; }
+.ph-odds-head b { font: 900 20px/1.1 var(--display); }
+.ph-odds-head span { font-size: 14px; }
+.ph-odd { --rc: #9AA6BC; appearance: none; font: inherit; color: inherit; text-align: left; display: grid; grid-template-columns: 14px 1fr auto; grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--rc) 8%, var(--surface)); cursor: pointer; transition: transform .18s var(--spring, ease), border-color .15s ease; }
+.ph-odd:disabled { cursor: default; }
+.ph-odd.have:hover { transform: translateY(-2px); border-color: var(--rc); }
+.ph-dot { grid-row: 1 / 3; width: 14px; height: 14px; border-radius: 4px; background: var(--rc); border: 2px solid #160C33; }
+.ph-odd-name { font: 800 17px/1.1 var(--display); }
+.ph-odd:not(.have) .ph-odd-name { color: var(--muted); letter-spacing: .1em; }
+.ph-rar { grid-column: 2; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--rc) 60%, var(--ink)); }
+.ph-pct { grid-row: 1 / 3; grid-column: 3; font: 900 18px/1 var(--display); }
+.ph-reset { appearance: none; border: 0; background: none; color: var(--muted); font: 600 13px/1 var(--body); padding: 6px; justify-self: center; cursor: pointer; text-decoration: underline; }
