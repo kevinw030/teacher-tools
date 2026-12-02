@@ -41,11 +41,74 @@
     return '<path d="M0 -24 V-52" stroke="#2F9E5B" stroke-width="4" stroke-linecap="round"/><path d="M0 -36 q-14 -2 -16 -14 q13 0 16 14Z M0 -40 q14 -2 16 -14 q-13 0 -16 14Z" fill="#3CCB7F"/>' +
       [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="0" cy="-66" rx="7" ry="11" fill="' + c + '" transform="rotate(' + a + ' 0 -56)"/>'; }).join('') + '<circle cx="0" cy="-56" r="6" fill="' + mid + '"/>';
   }
+  // December's windowsill: a full tree in a red pot, with layered branches, twinkling lights,
+  // shiny ornaments, a glowing star and a little gift beside it.
+  function tier(b, w, h, c) {
+    var d = 'M0 ' + (b - h) + ' L' + w + ' ' + b, n = w > 30 ? 5 : w > 24 ? 4 : 3, step = 2 * w / n;
+    for (var i = 0; i < n; i++) { var x0 = w - i * step; d += ' Q' + (x0 - step / 2) + ' ' + (b + 7) + ' ' + (x0 - step) + ' ' + b; }
+    return '<path d="' + d + 'Z" fill="' + c + '" stroke-linejoin="round"/>';
+  }
+  function xmasTree() {
+    var T = [[-30, 38, 36], [-56, 30, 32], [-80, 22, 30]], out = '<g transform="translate(150 244)">';
+    out += '<ellipse cx="0" cy="-70" rx="60" ry="64" fill="url(#hwtree)" opacity=".55"/>';
+    // gift on the sill
+    out += '<g transform="translate(44 0)"><rect x="-13" y="-22" width="26" height="22" rx="3" fill="#7C5CFF"/><rect x="-15" y="-26" width="30" height="7" rx="2.5" fill="#9B82FF"/><rect x="-3" y="-26" width="6" height="26" fill="#FFC233"/><path d="M0 -26 q-12 -12 -12 -2 q0 4 12 2 q12 -12 12 -2 q0 4 -12 2Z" fill="#FFC233"/></g>';
+    // trunk and pot
+    out += '<rect x="-6" y="-50" width="12" height="28" rx="2" fill="#7A4A22"/><rect x="-6" y="-50" width="4" height="28" fill="#9A6234"/><path d="M-6 -36 h12 M-6 -30 h12" stroke="#5E3818" stroke-width="1.2" opacity=".6"/>' +
+      '<path d="M-19 -22 H19 L15 0 H-15 Z" fill="#D9434A"/><path d="M-19 -22 H-6 L-8 0 H-15 Z" fill="#EC5A60"/>' +
+      '<rect x="-22" y="-28" width="44" height="9" rx="3" fill="#F06A6F"/><path d="M-17 -12 H17" stroke="#FFC233" stroke-width="3"/>';
+    out += '<g transform="translate(0 -14)">';
+    // branches: a darker layer behind, a brighter layer in front, a light edge on the left
+    T.forEach(function (t) { out += tier(t[0] + 3, t[1] + 3, t[2] + 2, '#12703F'); });
+    T.forEach(function (t) { out += tier(t[0], t[1], t[2], '#1E9E57'); });
+    T.forEach(function (t) { out += '<path d="M0 ' + (t[0] - t[2]) + ' L' + (-t[1] * 0.92) + ' ' + (t[0] - 1) + ' L' + (-t[1] * 0.35) + ' ' + (t[0] - 1) + 'Z" fill="#34C072" opacity=".75"/>'; });
+    // light strings draped across each layer
+    var strings = [['M-31 -44 Q0 -32 30 -50', [[-24, -41], [-12, -38], [0, -38], [12, -40], [24, -46]]],
+      ['M-23 -68 Q0 -58 22 -73', [[-17, -65], [-5, -63], [7, -64], [17, -69]]],
+      ['M-14 -90 Q0 -84 13 -94', [[-9, -88], [2, -87], [10, -91]]]];
+    var bc = ['#FFE066', '#FF7A85', '#7CD8FF', '#FFE066', '#B79BFF'], k = 0;
+    strings.forEach(function (s) {
+      out += '<path d="' + s[0] + '" fill="none" stroke="#0B4A2A" stroke-width="1.4" opacity=".7"/>';
+      s[1].forEach(function (b) { var c = bc[k % bc.length]; out += '<circle class="hw-bulb" style="animation-delay:-' + (k * 0.37).toFixed(2) + 's" cx="' + b[0] + '" cy="' + b[1] + '" r="2.4" fill="' + c + '"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="5" fill="' + c + '" opacity=".25" class="hw-bulb" style="animation-delay:-' + (k * 0.37).toFixed(2) + 's"/>'; k++; });
+    });
+    // ornaments with a shine
+    [[-19, -34, 4.6, '#E5484D'], [17, -36, 4.6, '#FFC233'], [-3, -47, 4, '#4DA3FF'], [-13, -58, 4, '#FFC233'], [12, -58, 4, '#E5484D'], [1, -76, 3.6, '#FF8FB8'], [-7, -96, 3.2, '#4DA3FF']].forEach(function (o) {
+      out += '<circle cx="' + o[0] + '" cy="' + o[1] + '" r="' + o[2] + '" fill="' + o[3] + '"/><circle cx="' + (o[0] - o[2] * 0.35) + '" cy="' + (o[1] - o[2] * 0.35) + '" r="' + (o[2] * 0.32) + '" fill="#fff" opacity=".8"/>';
+    });
+    // star with a soft glow
+    out += '<circle class="hw-glow" cx="0" cy="-113" r="15" fill="url(#hwstar)"/>' +
+      '<path d="M0 -125 l3.8 8 l8.7 1.1 l-6.4 6 l1.7 8.6 l-7.8 -4.3 l-7.8 4.3 l1.7 -8.6 l-6.4 -6 l8.7 -1.1Z" fill="#FFC233" stroke="#E09A00" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M0 -121 l2 4.4 l-2 3 Z" fill="#FFF3B0"/>';
+    return out + '</g></g>';
+  }
+  var TREE_DEFS = '<radialGradient id="hwtree"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="hwstar"><stop offset="0" stop-color="#FFF3B0" stop-opacity=".95"/><stop offset="1" stop-color="#FFE066" stop-opacity="0"/></radialGradient>';
+
+  // A string of holiday lights draped along the top of the banner, sized to the banner's width.
+  TT.homeLights = function (width) {
+    var seg = 92, n = Math.max(4, Math.round(width / seg)), sw = width / n, H = 46, wire = '', bulbs = '';
+    var cols = ['#FF5C64', '#FFC233', '#3CCB7F', '#4DA3FF', '#FF8FB8'];
+    for (var i = 0; i < n; i++) {
+      var x0 = i * sw, x1 = x0 + sw, xm = x0 + sw / 2;
+      wire += (i ? ' ' : 'M' + x0.toFixed(1) + ' 4') + ' Q' + xm.toFixed(1) + ' 26 ' + x1.toFixed(1) + ' 4';
+      [0.25, 0.5, 0.75].forEach(function (f, j) {
+        var t = f, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * xm + t * t * x1, y = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * 26 + t * t * 4;
+        var ang = (t - 0.5) * -50, c = cols[(i * 3 + j) % cols.length], d = (((i * 3 + j) * 0.41) % 2.4).toFixed(2);
+        bulbs += '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + ang.toFixed(0) + ')">' +
+          '<circle class="wl-halo" style="animation-delay:-' + d + 's" cx="0" cy="11" r="11" fill="' + c + '"/>' +
+          '<rect x="-3" y="-1" width="6" height="5" rx="1.2" fill="#2B2350"/>' +
+          '<path class="wl-bulb" style="animation-delay:-' + d + 's" d="M0 3 C-6 5 -6 13 0 18 C6 13 6 5 0 3Z" fill="' + c + '"/>' +
+          '<ellipse cx="-1.6" cy="9" rx="1.2" ry="2.6" fill="#fff" opacity=".7"/></g>';
+      });
+    }
+    return '<svg width="' + width + '" height="' + H + '" viewBox="0 0 ' + width + ' ' + H + '" aria-hidden="true" focusable="false"><path d="' + wire + '" fill="none" stroke="#1B1440" stroke-width="2.2" stroke-linecap="round"/>' + bulbs + '</svg>';
+  };
+
   var SILL = {
     harvest: function () { return leaf(112, 245, -30, 1.35, '#E8601C') + leaf(204, 247, 36, 1.0, '#F08A2A'); },
     fall: function () { return leaf(112, 245, -30, 1.35, '#E8601C') + leaf(204, 247, 36, 1.0, '#F5AE14'); },
     halloween: function () { return '<g transform="translate(150 244)"><path d="M-2 -40 q4 -10 12 -8" stroke="#3E7A2E" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-16" cy="-20" rx="18" ry="20" fill="#F2861E"/><ellipse cx="16" cy="-20" rx="18" ry="20" fill="#F2861E"/><ellipse cx="0" cy="-20" rx="16" ry="21" fill="#FF9D2E"/><path d="M-13 -26 l6 -8 l5 8Z M13 -26 l-6 -8 l-5 8Z" fill="#3A1B05"/><path d="M-14 -13 q14 12 28 0 q-14 4 -28 0Z" fill="#3A1B05"/></g>'; },
-    holidays: function () { return '<g transform="translate(150 244)"><rect x="-5" y="-12" width="10" height="12" fill="#8A5A2B"/><path d="M0 -74 L-20 -44 H-10 L-26 -22 H26 L10 -44 H20 Z" fill="#1F9E5A"/><circle cx="-8" cy="-34" r="4" fill="#FF5C5C"/><circle cx="9" cy="-28" r="4" fill="#FFD43B"/><circle cx="2" cy="-52" r="4" fill="#7CC8FF"/><path d="M0 -84 l3 7 l8 1 l-6 5 l2 8 l-7 -4 l-7 4 l2 -8 l-6 -5 l8 -1Z" fill="#FFD43B"/></g>'; },
+    holidays: function () { return xmasTree(); },
     winter: function () { return '<g transform="translate(150 244)"><circle cx="0" cy="-16" r="17" fill="#fff"/><circle cx="0" cy="-42" r="12" fill="#fff"/><circle cx="-4" cy="-44" r="2" fill="#1B1740"/><circle cx="4" cy="-44" r="2" fill="#1B1740"/><path d="M0 -40 l9 3 l-9 2Z" fill="#FF8A1F"/><path d="M-12 -32 h24" stroke="#E0484D" stroke-width="5" stroke-linecap="round"/></g>'; },
     newyear: function () { return '<g transform="translate(150 244)"><path d="M-12 0 L-20 -44 H20 L12 0Z" fill="#7C5CFF"/><path d="M-20 -44 L0 -70 L20 -44Z" fill="#FFC043"/><circle cx="0" cy="-72" r="6" fill="#FF5C8A"/><path d="M-17 -28 H17 M-14 -14 H14" stroke="#FFC043" stroke-width="4"/></g>'; },
     valentine: function () { return pot(150, 244, '<path d="M0 -24 V-44" stroke="#2F9E5B" stroke-width="4"/><path d="M0 -46 C-22 -66 -30 -40 0 -22 C30 -40 22 -66 0 -46Z" fill="#FF5C8A" transform="translate(0 -22)"/>'); },
@@ -61,7 +124,7 @@
     var ph = phase(hr), sky = SKY[ph], id = 'hw' + ph, out = '';
     out += '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset=".6" stop-color="' + sky[1] + '"/><stop offset="1" stop-color="' + sky[2] + '"/></linearGradient>' +
       '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".85"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>' +
-      '<clipPath id="' + id + 'c"><rect x="52" y="22" width="236" height="210"/></clipPath></defs>';
+      TREE_DEFS + '<clipPath id="' + id + 'c"><rect x="52" y="22" width="236" height="210"/></clipPath></defs>';
     // sky and what is in it
     var body = '<rect x="52" y="22" width="236" height="210" fill="url(#' + id + ')"/>';
     if (ph === 'night') {

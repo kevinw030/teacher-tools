@@ -14,6 +14,7 @@
     // The window shows the teacher's own time of day, and the sill shows the season.
     var season = TT.season ? TT.season() : null, key = TT.dayPhase(hr) + (hr < 12 ? 'a' : 'p') + (season ? season.id : '');
     if (key !== shownScene) { shownScene = key; $('homeWindow').innerHTML = TT.homeWindow(hr, season); }
+    paintLights(season);
     if (!homeMascot) {
       homeMascot = TT.mascot({ mood: 'wave' }); $('homeMascot').append(homeMascot);
       setTimeout(function () { homeMascot.mood('idle'); }, 2200);
@@ -26,6 +27,18 @@
     }
     $('wyrDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + ' · Pick a side, then tell a partner why.';
   }
+  // In December a string of holiday lights hangs along the top of the banner (Kevin, 2026-12-02).
+  var lightsW = 0;
+  function paintLights(season) {
+    var box = document.querySelector('#view-home > section.welcome'), on = !!(season && season.id === 'holidays' && TT.homeLights);
+    if (!box) return;
+    var el = box.querySelector('.wel-lights');
+    if (!on) { if (el) el.remove(); lightsW = 0; return; }
+    if (!el) { el = document.createElement('div'); el.className = 'wel-lights'; el.setAttribute('aria-hidden', 'true'); box.prepend(el); }
+    var w = Math.round(box.clientWidth);
+    if (w && w !== lightsW) { lightsW = w; el.innerHTML = TT.homeLights(w); }
+  }
+  window.addEventListener('resize', function () { if (lightsW && TT.season) paintLights(TT.season()); });
   TT.paintWelcome = function () { paintDate(); };
   if (TT.account && TT.account.onChange) TT.account.onChange(function () { if (!$('view-home').hidden) paintDate(); });
   // The banner keeps today's question a secret until the class has spun for it.

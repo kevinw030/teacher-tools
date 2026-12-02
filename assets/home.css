@@ -155,6 +155,17 @@ body.home-mode { --bg: #F6F1E8; --line: #E6DFD2; --surface-2: #EFE8DB; }
 @keyframes hw-drift { from { transform: translateX(-10px); } to { transform: translateX(16px); } }
 .hw-snow { animation: hw-snow 6s linear infinite; }
 @keyframes hw-snow { from { transform: translateY(-40px); } to { transform: translateY(210px); } }
+/* December: tree lights twinkle, and a string of lights hangs along the top of the banner */
+.hw-bulb { animation: hw-twinkle 2.4s ease-in-out infinite; }
+.hw-glow { animation: hw-pulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hw-pulse { 50% { opacity: .55; transform: scale(.85); } }
+.wel-lights { position: absolute; top: -4px; left: 0; right: 0; z-index: 2; pointer-events: none; line-height: 0; }
+.wel-lights svg { display: block; overflow: visible; }
+@media (max-width: 700px) { #view-home > section.welcome:has(.wel-lights) .wel-text { padding-top: calc(var(--s5) + 22px); } }
+.wl-halo { opacity: .28; animation: wl-halo 2.4s ease-in-out infinite; }
+.wl-bulb { animation: wl-bulb 2.4s ease-in-out infinite; }
+@keyframes wl-halo { 50% { opacity: .06; } }
+@keyframes wl-bulb { 50% { opacity: .6; } }
 /* the question row */
 .wel-q { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--s5); padding: var(--s3) var(--s5) var(--s3) var(--s7); background: var(--wel-row); }
 .wel-q-text { min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
@@ -176,4 +187,4 @@ body.home-mode { --bg: #F6F1E8; --line: #E6DFD2; --surface-2: #EFE8DB; }
   .wel-window { height: 96%; right: var(--s4); bottom: 6px; } .wel-mascot { height: 72%; right: 214px; }
   .wel-q { flex-direction: column; align-items: flex-start; gap: var(--s3); padding: var(--s4); }
 }
-@media (prefers-reduced-motion: reduce) { .hw-star, .hw-cloud, .hw-snow { animation: none; } .wel-open, .wel-q-go { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hw-star, .hw-cloud, .hw-snow, .hw-bulb, .hw-glow, .wl-halo, .wl-bulb { animation: none; } .wel-open, .wel-q-go { transition: none; } }
