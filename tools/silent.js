@@ -35,6 +35,58 @@
     stage.append(body);
     el.append(stage);
     var game = null, timer = 0, meter = null;
+    // ----- Student devices (Kevin, 2026-12-07): students join at /join with a class code, like Bingo and
+    // Exit Tickets (assets/bingo-live.js). This screen is the "server": it sends 'silent' with the problem,
+    // students send 'sans' with their answer, and a wrong (or missing) answer puts that card out on Reveal.
+    var B = window.Bingo, LB = window.Lobby;
+    var lastDone = null, conn = null, code = '', people = [], liveStatus = 'trying', onPeopleChange = null;
+    function canLive() { return !!(B && B.connect && B.liveReady && B.liveReady() && LB); }
+    function live() { return set.who === 'devices' && canLive(); }
+    function nameOf(k) { return game && game.info && game.info[k] ? game.info[k].n : k; }
+    function avOf(k, i) { return game && game.info && game.info[k] ? game.info[k].av : game.pets[i % 50]; }
+    function goLive() {
+      if (conn) return;
+      code = B.makeCode(); people = []; liveStatus = 'trying';
+      conn = B.connect({
+        code: code, me: 'host-' + code, meta: { host: true },
+        on: { hello: function () { sendState(); }, sans: onAns },
+        onPeople: function (list) {
+          people = list.filter(function (p) { return !p.host; }).map(function (p) { return { id: String(p.id).slice(0, 40), av: p.av | 0, n: LB.safeName(p.name, p.av) }; });
+          // A student who joins after the game started gets a card too.
+          if (game && game.info && game.playing) people.forEach(function (p) {
+            if (!game.info[p.id]) { game.info[p.id] = { n: p.n, av: p.av }; game.names.push(p.id); if (ui.players) { paintPlayers(); paintTop(); } }
+          });
+          if (onPeopleChange) onPeopleChange();
+        },
+        onStatus: function (st) { liveStatus = st; if (onPeopleChange) onPeopleChange(); },
+        onLive: function () { sendState(); }
+      });
+    }
+    function endLive() {
+      if (!conn) return;
+      conn.send('end', {}); var c = conn; setTimeout(function () { c.close(); }, 600);
+      conn = null; code = ''; people = [];
+    }
+    window.addEventListener('pagehide', function () { endLive(); });
+    function sendState() {
+      if (!conn) return;
+      if (!game && lastDone) { conn.send('silent', lastDone); return; }
+      var m = { id: code, phase: 'wait', out: [], got: [] };
+      if (game && game.done) { m.phase = 'done'; m.champs = game.champs || []; m.escaped = !!game.escaped; m.out = game.out.slice(); }
+      else if (game && game.playing && game.fact) {
+        m.phase = game.shown ? 'reveal' : 'q'; m.qid = game.qid; m.q = game.fact.q; m.out = game.out.slice();
+        m.got = Object.keys(game.ans || {}); m.gate = game.gate; m.gates = game.gates;
+        if (game.shown) m.a = game.fact.a;
+      }
+      conn.send('silent', m);
+    }
+    function onAns(m) {
+      if (!game || !game.playing || game.shown || !m || typeof m.id !== 'string' || m.g !== code || m.qid !== game.qid) return;
+      if (game.names.indexOf(m.id) < 0 || game.out.indexOf(m.id) >= 0) return;
+      if (typeof m.v !== 'number' || m.v % 1 || m.v < 0 || m.v > 999) return;
+      if (!(m.id in game.ans)) { game.ans[m.id] = m.v; sound('tap'); paintPlayers(); }
+      sendState();
+    }
 
     function pills(list, cur, pick) {
       return h('div', { class: 'sm-pills', role: 'radiogroup' }, list.map(function (o) {
@@ -44,11 +96,11 @@
         return b;
       }));
     }
-    function clear() { clearInterval(timer); timer = 0; body.textContent = ''; stage.className = 'ar-stage sm-stage'; }
+    function clear() { onPeopleChange = null; clearInterval(timer); timer = 0; body.textContent = ''; stage.className = 'ar-stage sm-stage'; }
 
     // ---------- Setup ----------
     function setup() {
-      stopMeter(); clear(); game = null;
+      stopMeter(); clear(); game = null; endLive();
       stage.classList.add('sm-setup');
       var lists = TT.roster.lists();
       var classPick = h('select', { class: 'sm-select', 'aria-label': 'Class list' }, lists.map(function (l) {
@@ -66,6 +118,8 @@
             text: TT.roster.isSample() ? 'This is a sample list. Add your class on the Name Picker page, or pick Type Names.' : present.length + ' students here today. Each one gets a player card.' }))
         : set.who === 'typed'
         ? h('div', { class: 'sm-who' }, typed, h('p', { class: 'sm-note', text: 'Type each player’s name. Each one gets a player card.' }))
+        : set.who === 'devices'
+        ? h('div', { class: 'sm-who' }, h('p', { class: 'sm-note', text: 'Students join at edsidekick.com/join with a class code and answer on their own device. A wrong answer puts them out automatically. You can still tap a card for talking.' }))
         : h('div', { class: 'sm-who' }, h('label', { class: 'sm-count-row' }, h('span', { text: 'How Many Players?' }), countIn),
             h('p', { class: 'sm-note', text: 'No names on the screen. Tap Out each time someone is out.' }));
       body.append(
@@ -77,7 +131,7 @@
             rulesRow(false)),
           h('div', { class: 'sm-card' },
             h('h3', { text: 'Players' }),
-            pills([['class', 'Class List'], ['typed', 'Type Names'], ['none', 'No Names']], set.who, function (v) { set.who = v; keep(); setup(); }),
+            pills([['class', 'Class List'], ['typed', 'Type Names']].concat(canLive() ? [['devices', 'Student Devices', 'Join with a class code']] : []).concat([['none', 'No Names']]), set.who, function (v) { set.who = v; keep(); setup(); }),
             who,
             h('h3', { text: 'Math' }),
             pills(F.OPS.map(function (o) { return [o[0], o[1], o[2]]; }), set.op, function (v) { set.op = v; keep(); setup(); }),
@@ -109,11 +163,62 @@
 
     // ---------- Start: big rules, then a quiet countdown ----------
     function start() {
+      if (set.who === 'devices' && !canLive()) { set.who = 'class'; keep(); }
+      if (set.who === 'devices') { lobby(); return; }
       var names = set.who === 'class' ? TT.roster.present() : set.who === 'typed' ? typedNames() : [];
       if (set.who !== 'none' && names.length < 2) { setup(); return; }
-      game = { names: names, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false };
+      intro(names, null);
+    }
+    // Waiting room for student devices: the class code, the join steps and a card for everyone who is in.
+    function lobby() {
+      stopMeter(); game = null; lastDone = null; goLive(); sendState();
+      clear(); stage.classList.add('sm-lobby');
+      var cards = h('div', { class: 'sm-cards sm-lobby-cards' });
+      var count = h('b'), status = h('p', { class: 'sm-note' });
+      var go = h('button', { type: 'button', class: 'sm-go', html: IC.lips + '<span>Start the Game</span>' });
+      go.onclick = function () {
+        if (!people.length) return;
+        var info = {}, ids = people.map(function (p) { info[p.id] = { n: p.n, av: p.av }; return p.id; });
+        intro(ids, info);
+      };
+      function paint() {
+        cards.textContent = '';
+        people.forEach(function (p) {
+          var av = LB.avatar(p.av);
+          cards.append(h('div', { class: 'sm-card-p in', style: '--c:' + av.c }, h('img', { src: '/assets/animals/' + av.k + '.webp', alt: '' }), h('span', { class: 'sm-card-name', text: p.n })));
+        });
+        if (!people.length) cards.append(h('p', { class: 'sm-note', text: 'Nobody has joined yet. Students type the code on their device.' }));
+        count.textContent = people.length;
+        go.disabled = !people.length;
+        status.textContent = liveStatus === 'live' ? '' : liveStatus === 'off' ? 'Can’t reach the internet. Trying again…' : 'Connecting…';
+      }
+      body.append(h('div', { class: 'sm-lobby-grid' },
+        h('div', { class: 'sm-lobby-join' }, joinCard(code)),
+        h('div', { class: 'sm-card' },
+          h('h3', null, 'Players In: ', count),
+          status, cards,
+          h('div', { class: 'sm-actions' }, go, h('button', { type: 'button', class: 'sm-btn small ghost', html: '<span>Back to Settings</span>', onclick: setup })))));
+      onPeopleChange = paint; paint();
+    }
+    function joinCard(c) {
+      var host = location.host.replace(/^www\./, '') || 'edsidekick.com';
+      var url = location.origin + '/join?code=' + c;
+      var qr = h('div', { class: 'bgo-qr', 'aria-hidden': 'true' });
+      function draw() { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {} }
+      if (window.qrcode) draw(); else { var sc = document.createElement('script'); sc.src = '/assets/qrcode.js?v=1'; sc.onload = draw; document.head.append(sc); }
+      function st(n, label, b, cls) { return h('li', { class: 'bgo-st' + (cls || '') }, h('span', { class: 'bgo-st-n', 'aria-hidden': 'true', text: n }), h('span', { class: 'bgo-st-body' }, h('span', { class: 'bgo-join-step', text: label }), b)); }
+      return h('section', { class: 'bgo-join' },
+        h('ol', { class: 'bgo-join-text bgo-steps' },
+          st('1', 'Open the internet and type', h('span', { class: 'bgo-join-url', text: host + '/join' })),
+          st('2', 'Type this code', h('span', { class: 'bgo-code', 'aria-label': 'Class code ' + c.split('').join(' ') }, c.split('').map(function (ch, i) { return h('span', { class: 'bgo-code-ch', style: '--i:' + i, text: ch }); }))),
+          st('3', 'Then', h('span', { class: 'bgo-st-go', text: 'Press the big pink Join button!' }), ' bgo-st-3')),
+        h('div', { class: 'bgo-qr-box' }, qr, h('div', { class: 'bgo-qr-side' }, h('span', { class: 'bgo-qr-t', text: 'Or scan with a camera' }))));
+    }
+    function intro(names, info) {
+      lastDone = null;
+      game = { names: names, info: info, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false, qid: 0, ans: {} };
       game.pets = TT.shuffle(Array.from({ length: 50 }, function (x, i) { return i; }));
-      if (game.count < 2) { setup(); return; }
+      if (game.count < (info ? 1 : 2)) { setup(); return; }
       if (set.meter) startMeter();
       clear(); stage.classList.add('sm-intro');
       var mascot = TT.mascot ? TT.mascot() : null;
@@ -166,7 +271,7 @@
     function play() {
       clear(); stage.classList.add('sm-play');
       var G = +set.gates || 12;
-      game.gates = G; game.gate = 0; game.lv = set.lv; game.streak = 0; game.best = 0; game.outThis = 0; game.sudden = false; game.busy = true;
+      game.playing = true; game.gates = G; game.gate = 0; game.lv = set.lv; game.streak = 0; game.best = 0; game.outThis = 0; game.sudden = false; game.busy = true;
       ui.maze = TT.silentMaze({ gates: G });
       ui.mascot = TT.mascot ? TT.mascot() : null;
       ui.bubble = h('div', { class: 'sm-bubble', 'aria-live': 'polite' });
@@ -218,6 +323,7 @@
       if (lv !== game.lv) { game.lv = lv; news = 'level'; }
       if (!game.sudden && (game.gate >= G - 2 || (total() > 3 && left() <= 3))) { game.sudden = true; stage.classList.add('sm-sudden'); news = 'sudden'; }
       game.fact = F.next(set.op, game.lv, game.fact); game.shown = false; game.outThis = 0; game.heard = false;
+      game.qid++; game.ans = {}; sendState(); if (game.info) paintPlayers();
       paintTop();
       ui.q.textContent = game.fact.q; ui.q.classList.remove('in'); void ui.q.offsetWidth; ui.q.classList.add('in');
       ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
@@ -254,6 +360,8 @@
         ui.card.classList.remove('burst'); void ui.card.offsetWidth; ui.card.classList.add('burst');
         ui.maze.open(game.gate);
         ui.next.hidden = false;
+        if (game.info) autoOut();
+        sendState();
         ui.next.querySelector('span').textContent = game.gate + 1 >= ui.maze.gates ? 'Walk to the Treasure' : 'Walk to the Next Gate';
         say('reveal', 'cheer', 1600);
         sound('chime');
@@ -283,6 +391,18 @@
       ui.reveal.hidden = true; ui.next.hidden = true;
       ui.maze.walkTo(game.gate, function () { if (!game) return; game.busy = false; problem(); });
     }
+    // Student devices: everyone still in who answered wrong, or not at all, is out. If nobody got it right,
+    // everyone stays in (so a hard problem never ends the game for the whole class).
+    function autoOut() {
+      var inNow = game.names.filter(function (k) { return game.out.indexOf(k) < 0; });
+      var wrong = inNow.filter(function (k) { return game.ans[k] !== game.fact.a; });
+      if (!wrong.length) { say('Everyone got it! Amazing!', 'cheer', 1800); return; }
+      if (wrong.length === inNow.length) { say('Tricky one! Everyone stays in.', 'think', 2000); return; }
+      wrong.forEach(function (k) { game.out.push(k); });
+      game.outThis += wrong.length; sound('pop');
+      say(wrong.length === 1 ? nameOf(wrong[0]) + ' is out.' : wrong.length + ' players are out.', 'point', 1800);
+      paintPlayers(); paintTop(); checkEnd();
+    }
     function putOut(btn, n) {
       if (btn.classList.contains('zip')) return;
       btn.classList.add('zip'); sound('pop'); game.outThis++;
@@ -305,15 +425,16 @@
       ui.players.append(
         h('p', { class: 'sm-tip', text: 'Tap a card to put a player out. Tap again to bring them back.' }),
         h('div', { class: 'sm-cards' + (game.names.length > 16 ? ' many' : '') }, game.names.map(function (n, i) {
-          var out = game.out.indexOf(n) >= 0, av = LB && LB.avatar ? LB.avatar(game.pets[i]) : null;
-          var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
+          var out = game.out.indexOf(n) >= 0, av = LB && LB.avatar ? LB.avatar(avOf(n, i)) : null, got = game.info && !game.shown && !out && (n in game.ans);
+          var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : '') + (got ? ' got' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
             av ? h('img', { src: '/assets/animals/' + av.k + '.webp', alt: '', draggable: 'false' }) : null,
-            h('span', { class: 'sm-card-name', text: n }),
+            h('span', { class: 'sm-card-name', text: nameOf(n) }),
+            game.info ? h('i', { class: 'sm-got', 'aria-hidden': 'true', text: '✓' }) : null,
             h('i', { class: 'sm-out-stamp', text: 'Out' }));
           b.onclick = function () {
             var at = game.out.indexOf(n);
-            if (at >= 0) { game.out.splice(at, 1); game.outThis = Math.max(0, game.outThis - 1); sound('tap'); paintPlayers(); paintTop(); return; }
-            game.out.push(n); game.outThis++; sound('pop'); say(n + ' is out. Shh!', 'point', 1400);
+            if (at >= 0) { game.out.splice(at, 1); game.outThis = Math.max(0, game.outThis - 1); sound('tap'); paintPlayers(); paintTop(); sendState(); return; }
+            game.out.push(n); game.outThis++; sound('pop'); say(nameOf(n) + ' is out. Shh!', 'point', 1400); sendState();
             b.classList.add('is-out', 'zap'); b.setAttribute('aria-pressed', 'true'); paintTop(); checkEnd();
           };
           return b;
@@ -328,6 +449,8 @@
       if (ui.maze) ui.maze.stop();
       var winners = set.who !== 'none' ? game.names.filter(function (n) { return game.out.indexOf(n) < 0; }) : [];
       var many = left(), gates = Math.min(game.gate, ui.maze ? ui.maze.gates : 0);
+      var winNames = winners.map(nameOf);
+      if (conn) { lastDone = { id: code, phase: 'done', champs: game.info ? winners : [], escaped: !!reached, out: game.out.slice(), got: [] }; conn.send('silent', lastDone); }
       var g = game; game = null;
       clear(); stage.classList.add('sm-win');
       var mascot = TT.mascot ? TT.mascot() : null;
@@ -336,7 +459,7 @@
         h('div', { class: 'sm-win-art' }, mascot ? h('div', { class: 'sm-win-buddy' }, mascot) : null, reached ? h('div', { class: 'sm-win-chest', html: CHEST }) : null),
         h('span', { class: 'sm-badge', html: IC.crown + '<span>' + (many === 1 ? 'Silent Champion' : 'Silent Champions') + '</span>' }),
         h('h2', { text: title }),
-        set.who !== 'none' && winners.length ? h('div', { class: 'sm-winners' + (winners.length > 8 ? ' many' : '') }, winners.map(function (n) { return h('span', { class: 'sm-winner', text: n }); }))
+        set.who !== 'none' && winners.length ? h('div', { class: 'sm-winners' + (winners.length > 8 ? ' many' : '') }, winNames.map(function (n) { return h('span', { class: 'sm-winner', text: n }); }))
           : h('p', { class: 'sm-sub', text: many + (many === 1 ? ' player' : ' players') + ' made it without a sound.' }),
         h('div', { class: 'sm-stats' },
           h('span', null, h('b', { text: gates + ' of ' + g.gates }), ' Gates Opened'),
@@ -392,7 +515,7 @@
     new MutationObserver(function () { if (!stage.isConnected) { stopMeter(); clearInterval(timer); } }).observe(el, { childList: true });
 
     setup();
-    return { stop: function () { stopMeter(); clearInterval(timer); if (ui.maze) ui.maze.stop(); game = null; } };
+    return { stop: function () { endLive(); stopMeter(); clearInterval(timer); if (ui.maze) ui.maze.stop(); game = null; } };
   }
 
   // Preview in Labs first (Kevin, 2026-12-07: "test it out ... under the labs"). Owner-only like the other tabs.

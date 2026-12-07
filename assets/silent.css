@@ -256,3 +256,14 @@
 @media (max-width: 860px) { .sm-main { grid-template-columns: 1fr; } }
 .mz-token.edge-l .sm-bubble { left: 0; translate: -10% -4px; }
 .mz-token.edge-r .sm-bubble { left: auto; right: 0; translate: 10% -4px; }
+
+/* ---------- Student devices: waiting room + answered marks ---------- */
+.sm-lobby-grid { display: grid; grid-template-columns: minmax(420px, 7fr) minmax(0, 5fr); gap: clamp(14px, 2vw, 26px); align-items: start; }
+.sm-lobby-join .bgo-join { margin: 0; }
+.sm-lobby-cards { max-height: 52vh; overflow: auto; padding: 4px; }
+.sm-card-p.in { cursor: default; animation: sm-pop .4s var(--spring, ease); }
+.sm-got { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #12B886; color: #fff; font-style: normal; font-weight: 900; font-size: 14px;
+  border: 2px solid #1B1740; opacity: 0; scale: .4; transition: opacity .2s ease, scale .35s var(--spring, ease); }
+.sm-card-p.got .sm-got { opacity: 1; scale: 1; }
+.sm-go:disabled { opacity: .5; cursor: default; transform: none; }
+@media (max-width: 860px) { .sm-lobby-grid { grid-template-columns: 1fr; } }

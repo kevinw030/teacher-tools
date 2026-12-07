@@ -120,7 +120,7 @@
 
   // ---------- Connecting ----------
   function connect() {
-    if (window.JoinQuiz) JoinQuiz.stop();
+    if (window.JoinQuiz) JoinQuiz.stop(); if (window.JoinSilent) JoinSilent.stop();
     avMap = {}; pending = null; picker = null; ticket = null; ticketKey = ''; ticketSent = null;
     paintWaiting('Finding your class…');
     if (conn) conn.close();
@@ -130,6 +130,7 @@
         state: onState,
         ticket: onTicket,
         quiz: onQuiz,
+        silent: onSilent,
         verdict: onVerdict,
         countdown: onCountdown,
         poke: function (m) { if (m && room) room.poke(m.id); },
@@ -180,7 +181,7 @@
   }
   function leave() {
     if (conn) conn.close(); conn = null; clearTimeout(findTimer);
-    if (window.JoinQuiz) JoinQuiz.stop(); store('quiz', null);
+    if (window.JoinQuiz) JoinQuiz.stop(); if (window.JoinSilent) JoinSilent.stop(); store('quiz', null);
     var keepName = me && !me.auto ? me.name : '';
     state = null; cells = null; ticket = null; ticketKey = ''; store('me', null); store('card', null); store('ticket', null);
     me = keepName ? { name: keepName } : null;
@@ -192,7 +193,7 @@
     if (conn) conn.close(); conn = null;
     store('me', null); store('card', null);
     var wasTicket = !!ticket && !state, wasQuiz = !!(ticket && ticket.quiz);
-    if (window.JoinQuiz) JoinQuiz.stop(); store('quiz', null);
+    if (window.JoinQuiz) JoinQuiz.stop(); if (window.JoinSilent) JoinSilent.stop(); store('quiz', null);
     state = null; ticket = null; ticketKey = ''; clearTimeout(sendTimer);
     root.textContent = '';
     root.className = 'join-main is-over';
@@ -212,6 +213,16 @@
     var fl = document.querySelector('.lb-floaties'); if (fl) fl.remove();
     ticket = { quiz: true };
     JoinQuiz.on(m, { root: root, me: me, conn: conn, h: h, beep: beep, cheer: cheer, store: store, recall: recall, who: who });
+  }
+
+  // ---------- Silent Math Labyrinth (assets/join-silent.js draws it) ----------
+  function onSilent(m) {
+    if (!m || !window.JoinSilent) return;
+    clearTimeout(findTimer);
+    hostHere = true; state = null; ticketKey = '';
+    var fl = document.querySelector('.lb-floaties'); if (fl) fl.remove();
+    ticket = { quiz: true };
+    JoinSilent.on(m, { root: root, me: me, conn: conn, h: h, beep: beep, cheer: cheer, store: store, recall: recall, who: who });
   }
 
   // ---------- Exit Ticket: one question from the teacher, answered once on this screen ----------
