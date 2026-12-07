@@ -1,0 +1,404 @@
+// Silent Math Labyrinth (Kevin, 2026-12-07): a whole-class silent game for the math block.
+// Each locked gate in a big maze is a math problem; students answer without a sound (fingers or whiteboards),
+// the teacher reveals the answer (the gate opens) and taps anyone who talked or got it wrong. Reach the treasure to win.
+// Players come from the saved class list (TT.roster) or "No Names" mode just counts players.
+// Problems come from the Fact Fluency fact maker (assets/fluency-core.js), so the levels match.
+// Optional Shh Meter listens with the microphone and flashes "I Hear Talking!"; it never puts anyone out.
+// Styles: assets/silent.css. Settings saved in tt:silent-math.
+(function () {
+  var TT = window.TT, h = TT.h, F = window.Fluency;
+  var KEY = 'silent-math';
+  var THINK = [[0, 'No Timer'], [5, '5 Sec'], [10, '10 Sec'], [15, '15 Sec'], [20, '20 Sec']];
+  var SENS = [['low', 'Only Loud Talking'], ['mid', 'Normal'], ['high', 'Even Whispers']];
+  function svg(p, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  var IC = {
+    lips: svg('<path d="M3 12c3-4 6-5 9-3 3-2 6-1 9 3-3 4-6 5-9 5s-6-1-9-5z"/><path d="M3 12h18"/><path d="M2 2l20 20" stroke-width="2.6"/>'),
+    ear: svg('<path d="M6 8.5a6 6 0 0 1 12 0c0 3.500-3 4.500-3 7.500a3 3 0 0 1-6 0"/><path d="M9.500 8.500a2.500 2.500 0 0 1 5 0c0 1.500-1.500 2-1.500 3"/><path d="M2 2l20 20" stroke-width="2.6"/>'),
+    hand: svg('<path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V12"/><path d="M11 11.500v-8a1.500 1.500 0 0 1 3 0v8"/><path d="M14 11.500V5a1.500 1.500 0 0 1 3 0v8"/><path d="M17 9.500a1.500 1.500 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-6.300-3.900L3.500 15.600a1.500 1.500 0 0 1 2.600-1.500L8 16.500"/>'),
+    shh: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M9 16c1 .8 2 1 3 1s2-.2 3-1"/>'),
+    eye: svg('<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    next: svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+    crown: svg('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>'),
+    back: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>')
+  };
+  var CHEST = '<svg viewBox="-12 -12 24 22" aria-hidden="true"><circle r="10" cy="-1" fill="#FFE27A" opacity=".55"/><rect x="-8" y="-2" width="16" height="10" rx="1.6" fill="#C8742F" stroke="#1B1740" stroke-width="1.2"/>' +
+    '<path d="M-8 -2v-2.600a8 5 0 0 1 16 0V-2z" fill="#E8964A" stroke="#1B1740" stroke-width="1.2"/><path d="M-8 2h16" stroke="#FFC233" stroke-width="1.4"/><rect x="-1.800" y="-3" width="3.600" height="4.400" rx=".8" fill="#FFC233" stroke="#1B1740" stroke-width="1"/></svg>';
+  function sound(n) { if (TT.fx && TT.fx.sound) TT.fx.sound(n); }
+
+  function mount(el) {
+    var set = Object.assign({ op: 'mul', lv: 2, think: 10, climb: true, gates: 12, who: 'class', typed: '', meter: true, sens: 'mid' }, TT.load(KEY, {}) || {});
+    if (!F || !F.okOp(set.op)) set.op = 'mul';
+    function keep() { TT.save(KEY, set); }
+    var stage = h('div', { class: 'ar-stage sm-stage' }, h('div', { class: 'ar-scene', 'aria-hidden': 'true' }, h('i', { class: 'a' }), h('i', { class: 'b' }), h('i', { class: 'c' })));
+    var body = h('div', { class: 'sm-body' });
+    stage.append(body);
+    el.append(stage);
+    var game = null, timer = 0, meter = null;
+
+    function pills(list, cur, pick) {
+      return h('div', { class: 'sm-pills', role: 'radiogroup' }, list.map(function (o) {
+        var b = h('button', { type: 'button', class: 'sm-pill' + (String(o[0]) === String(cur) ? ' on' : ''), role: 'radio', 'aria-checked': String(String(o[0]) === String(cur)) },
+          h('b', { text: o[1] }), o[2] ? h('small', { text: o[2] }) : null);
+        b.onclick = function () { pick(o[0]); };
+        return b;
+      }));
+    }
+    function clear() { clearInterval(timer); timer = 0; body.textContent = ''; stage.className = 'ar-stage sm-stage'; }
+
+    // ---------- Setup ----------
+    function setup() {
+      stopMeter(); clear(); game = null;
+      stage.classList.add('sm-setup');
+      var lists = TT.roster.lists();
+      var classPick = h('select', { class: 'sm-select', 'aria-label': 'Class list' }, lists.map(function (l) {
+        var o = h('option', { value: l.id, text: l.name + (l.count ? ' (' + l.count + ')' : '') }); if (l.id === TT.roster.activeId()) o.selected = true; return o;
+      }));
+      classPick.onchange = function () { TT.roster.select(classPick.value); setup(); };
+      var present = TT.roster.present();
+      var countIn = h('input', { type: 'number', min: '2', max: '40', value: String(set.count || 24), class: 'sm-count', 'aria-label': 'How many players' });
+      countIn.onchange = function () { set.count = Math.max(2, Math.min(40, parseInt(countIn.value, 10) || 24)); countIn.value = set.count; keep(); };
+      var typed = h('textarea', { class: 'sm-typed', rows: '5', placeholder: 'One name per line', 'aria-label': 'Player names' });
+      typed.value = set.typed || '';
+      typed.oninput = function () { set.typed = typed.value.slice(0, 2000); keep(); };
+      var who = set.who === 'class'
+        ? h('div', { class: 'sm-who' }, classPick, h('p', { class: 'sm-note' + (TT.roster.isSample() ? ' warn' : ''),
+            text: TT.roster.isSample() ? 'This is a sample list. Add your class on the Name Picker page, or pick Type Names.' : present.length + ' students here today. Each one gets a player card.' }))
+        : set.who === 'typed'
+        ? h('div', { class: 'sm-who' }, typed, h('p', { class: 'sm-note', text: 'Type each player’s name. Each one gets a player card.' }))
+        : h('div', { class: 'sm-who' }, h('label', { class: 'sm-count-row' }, h('span', { text: 'How Many Players?' }), countIn),
+            h('p', { class: 'sm-note', text: 'No names on the screen. Tap Out each time someone is out.' }));
+      body.append(
+        h('div', { class: 'sm-setup-grid' },
+          h('div', { class: 'sm-hero' },
+            h('span', { class: 'sm-badge', html: IC.lips + '<span>A Silent Game</span>' }),
+            h('h2', { text: 'Silent Math Labyrinth' }),
+            h('p', { text: 'Every gate in the maze is a math problem. Answer without a sound to open it. Talk, and you’re out. Reach the treasure to win!' }),
+            rulesRow(false)),
+          h('div', { class: 'sm-card' },
+            h('h3', { text: 'Players' }),
+            pills([['class', 'Class List'], ['typed', 'Type Names'], ['none', 'No Names']], set.who, function (v) { set.who = v; keep(); setup(); }),
+            who,
+            h('h3', { text: 'Math' }),
+            pills(F.OPS.map(function (o) { return [o[0], o[1], o[2]]; }), set.op, function (v) { set.op = v; keep(); setup(); }),
+            h('h3', { text: 'Level' }),
+            pills(F.LEVELS.map(function (l, i) { return [+l[0], l[1], F.HINT[set.op][i]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); }),
+            h('h3', { text: 'Labyrinth Size' }),
+            pills([[8, 'Short', '8 gates'], [12, 'Medium', '12 gates'], [16, 'Long', '16 gates']], set.gates, function (v) { set.gates = v; keep(); setup(); }),
+            h('h3', { text: 'Level Up as We Go' }),
+            pills([[1, 'On', 'Harder deeper in the maze'], [0, 'Off', 'Stay at this level']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }),
+            h('h3', { text: 'Think Time' }),
+            pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); }),
+            h('h3', { text: 'Shh Meter' }),
+            pills([[0, 'Off'], [1, 'On', 'Uses the microphone']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); }),
+            set.meter ? pills(SENS, set.sens, function (v) { set.sens = v; keep(); setup(); }) : null,
+            h('button', { type: 'button', class: 'sm-go', onclick: start, html: IC.lips + '<span>Enter the Labyrinth</span>' }))));
+    }
+    function rulesRow(big) {
+      return h('ol', { class: 'sm-rules' + (big ? ' big' : '') },
+        h('li', { class: 'r1' }, h('span', { class: 'sm-rule-ic', html: IC.lips }), h('b', { text: 'No Talking' })),
+        h('li', { class: 'r2' }, h('span', { class: 'sm-rule-ic', html: IC.ear }), h('b', { text: 'No Sounds' })),
+        h('li', { class: 'r3' }, h('span', { class: 'sm-rule-ic', html: IC.hand }), h('b', { text: 'Show Your Answer' })));
+    }
+
+    function typedNames() {
+      var seen = {};
+      return String(set.typed || '').split(/\n|,/).map(function (n) { return n.replace(/\s+/g, ' ').trim().slice(0, 24); })
+        .filter(function (n) { if (!n || seen[n.toLowerCase()]) return false; seen[n.toLowerCase()] = 1; return true; }).slice(0, 40);
+    }
+
+    // ---------- Start: big rules, then a quiet countdown ----------
+    function start() {
+      var names = set.who === 'class' ? TT.roster.present() : set.who === 'typed' ? typedNames() : [];
+      if (set.who !== 'none' && names.length < 2) { setup(); return; }
+      game = { names: names, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false };
+      game.pets = TT.shuffle(Array.from({ length: 50 }, function (x, i) { return i; }));
+      if (game.count < 2) { setup(); return; }
+      if (set.meter) startMeter();
+      clear(); stage.classList.add('sm-intro');
+      var mascot = TT.mascot ? TT.mascot() : null;
+      var count = h('div', { class: 'sm-count-big', 'aria-live': 'polite' });
+      body.append(h('div', { class: 'sm-intro-box' },
+        mascot ? h('div', { class: 'sm-intro-buddy' }, mascot) : null,
+        h('h2', { text: 'The Silent Rules' }),
+        rulesRow(true),
+        count,
+        h('button', { type: 'button', class: 'sm-go', html: IC.lips + '<span>We’re Ready</span>', onclick: function () {
+          this.remove(); if (mascot) mascot.mood('point', 2000);
+          var n = 3; count.textContent = n; sound('tap');
+          timer = setInterval(function () {
+            n--; if (n > 0) { count.textContent = n; count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); sound('tap'); return; }
+            clearInterval(timer); timer = 0; play();
+          }, 900);
+        } })));
+      if (mascot) mascot.mood('wave', 1800);
+    }
+
+    // ---------- Play: the labyrinth ----------
+    // Kevin (2026-12-07): "make it more engaging" + "a big puzzle labyrinth". Each locked gate on the maze
+    // path is one problem. Reveal opens the gate and the mascot walks on. Talking (the button or the
+    // Shh Meter) slides him back one gate. Problems get harder deeper in, the last two gates are Sudden
+    // Death (half the think time, red stage), and a silent streak counts gates where nobody went out.
+    var ui = {};
+    var LINES = {
+      think: ['Shh… think it, don’t say it!', 'Zip those lips!', 'Show me, don’t tell me!', 'Quiet as a mouse…', 'Brains on, voices off!'],
+      show: ['Hold up your answer!', 'Fingers or whiteboards up!', 'Show me, silently!'],
+      reveal: ['The gate is open!', 'Unlocked! Did you get it?', 'Click! Who had it right?'],
+      out: ['Shh! You’re out!', 'Oops, that’s an out!', 'Zip! Out you go!'],
+      streak: ['Silent streak! Amazing!', 'Not a peep! Wow!', 'Super silent class!'],
+      back: ['Too loud! Back we go!', 'I heard talking! Back one gate.', 'Shh! The maze heard us!']
+    };
+    function any(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function say(kind, mood, ms) {
+      if (!ui.bubble) return;
+      ui.bubble.textContent = LINES[kind] ? any(LINES[kind]) : kind;
+      ui.bubble.classList.remove('in'); void ui.bubble.offsetWidth; ui.bubble.classList.add('in');
+      if (ui.mascot && mood) ui.mascot.mood(mood, ms);
+    }
+    function banner(text, kind) {
+      var b = h('div', { class: 'sm-banner ' + (kind || ''), role: 'status' }, h('span', { text: text }));
+      ui.mazeBox.append(b); sound(kind === 'sudden' || kind === 'loud' ? 'bad' : 'coin');
+      setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 500); }, 1900);
+    }
+    function left() { return set.who !== 'none' ? game.names.length - game.out.length : game.count - game.gone; }
+    function total() { return set.who !== 'none' ? game.names.length : game.count; }
+    function lvName() { return F.LEVELS[game.lv - 1][1]; }
+    function play() {
+      clear(); stage.classList.add('sm-play');
+      var G = +set.gates || 12;
+      game.gates = G; game.gate = 0; game.lv = set.lv; game.streak = 0; game.best = 0; game.outThis = 0; game.sudden = false; game.busy = true;
+      ui.maze = TT.silentMaze({ gates: G });
+      ui.mascot = TT.mascot ? TT.mascot() : null;
+      ui.bubble = h('div', { class: 'sm-bubble', 'aria-live': 'polite' });
+      if (ui.mascot) ui.maze.token.append(ui.bubble, ui.mascot);
+      ui.gateN = h('b'); ui.streak = h('b'); ui.lvl = h('b');
+      ui.standFill = h('span', { class: 'sm-stand-fill' }); ui.standText = h('span', { class: 'sm-stand-text' });
+      ui.q = h('div', { class: 'sm-q' }); ui.a = h('div', { class: 'sm-a', 'aria-live': 'polite' });
+      ui.ring = h('div', { class: 'sm-ring' }); ui.ringNum = h('span');
+      ui.ring.append(ui.ringNum);
+      ui.hear = h('div', { class: 'sm-hear', html: IC.ear + '<span>I Hear Talking!</span>', hidden: true });
+      ui.bar = h('span', { class: 'sm-meter-fill' });
+      ui.reveal = h('button', { type: 'button', class: 'sm-btn main', html: IC.eye + '<span>Reveal Answer</span>', onclick: reveal });
+      ui.next = h('button', { type: 'button', class: 'sm-btn go', html: '<span>Walk to the Next Gate</span>' + IC.next, onclick: nextGate });
+      ui.players = h('div', { class: 'sm-players' });
+      ui.card = h('div', { class: 'sm-problem' }, ui.ring, h('div', { class: 'sm-eq' }, ui.q, h('span', { class: 'sm-eqs', text: '=' }), ui.a), h('div', { class: 'sm-actions' }, ui.reveal, ui.next));
+      ui.mazeBox = h('div', { class: 'sm-maze' }, ui.maze.el, ui.hear);
+      body.append(
+        h('div', { class: 'sm-top' },
+          h('div', { class: 'sm-chip' }, h('span', { text: 'Gate' }), ui.gateN),
+          h('div', { class: 'sm-chip lv' }, h('span', { text: 'Level' }), ui.lvl),
+          h('div', { class: 'sm-chip streak' }, h('span', { text: 'Silent Streak' }), ui.streak),
+          h('div', { class: 'sm-top-end' },
+            h('button', { type: 'button', class: 'sm-btn small loud', html: IC.ear + '<span>We Heard Talking</span>', onclick: function () { slideBack(); } }),
+            h('button', { type: 'button', class: 'sm-btn small', html: IC.crown + '<span>End and Crown Winners</span>', onclick: function () { finish(false); } }),
+            h('button', { type: 'button', class: 'sm-btn small ghost', html: '<span>New Game</span>', onclick: setup }))),
+        h('div', { class: 'sm-main' },
+          h('div', { class: 'sm-left' }, ui.card,
+            set.meter ? h('div', { class: 'sm-meter' }, h('span', { class: 'sm-meter-ic', html: IC.mic }), h('span', { class: 'sm-meter-label', text: 'Shh Meter' }),
+              h('span', { class: 'sm-meter-track' }, ui.bar, h('i', { class: 'sm-meter-line' })), ui.meterMsg = h('span', { class: 'sm-meter-msg', text: 'Allow the microphone' })) : null,
+            ui.mazeBox),
+          h('div', { class: 'sm-side' }, h('div', { class: 'sm-stand' }, ui.standFill, ui.standText), ui.players)));
+      paintPlayers(); paintTop();
+      ui.q.textContent = '?'; ui.a.textContent = '?'; ui.a.className = 'sm-a wait'; ui.reveal.hidden = true; ui.next.hidden = true; ui.ring.hidden = true;
+      say('Let’s go! Walk with me, silently.', 'wave', 1600);
+      setTimeout(function () { if (game) ui.maze.walkTo(0, function () { game.busy = false; problem(); }); }, 900);
+    }
+    function paintTop() {
+      ui.gateN.textContent = Math.min(game.gate + 1, ui.maze.gates) + ' of ' + ui.maze.gates;
+      ui.streak.textContent = game.streak; ui.lvl.textContent = lvName();
+      ui.standFill.style.width = Math.round(left() / total() * 100) + '%';
+      ui.standText.textContent = left() + ' of ' + total() + ' Still Standing';
+    }
+    // A new problem for the gate the mascot is standing at.
+    function problem() {
+      if (!game) return;
+      clearInterval(timer); timer = 0;
+      var G = ui.maze.gates, news = '';
+      var lv = set.climb ? Math.min(3, set.lv + Math.floor(game.gate * 3 / G)) : set.lv;
+      if (lv !== game.lv) { game.lv = lv; news = 'level'; }
+      if (!game.sudden && (game.gate >= G - 2 || (total() > 3 && left() <= 3))) { game.sudden = true; stage.classList.add('sm-sudden'); news = 'sudden'; }
+      game.fact = F.next(set.op, game.lv, game.fact); game.shown = false; game.outThis = 0; game.heard = false;
+      paintTop();
+      ui.q.textContent = game.fact.q; ui.q.classList.remove('in'); void ui.q.offsetWidth; ui.q.classList.add('in');
+      ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
+      ui.reveal.hidden = false; ui.next.hidden = true;
+      if (news === 'sudden') { banner('Sudden Death!', 'sudden'); say('Final gates! Every answer counts!', 'point', 2400); }
+      else if (news === 'level') { banner('Level Up! ' + lvName(), 'level'); say('Deeper in, harder problems!', 'cheer', 1800); }
+      else if (game.streak && game.streak % 3 === 0) say('streak', 'cheer', 1800);
+      else say('think', 'think');
+      if (!news) sound('whoosh');
+      var t = set.think && game.sudden ? Math.max(3, Math.ceil(set.think / 2)) : set.think;
+      ui.ring.hidden = !t;
+      if (t) {
+        var end = Date.now() + t * 1000 + (news ? 1200 : 0);
+        var tick = function () {
+          var ms = Math.min(t * 1000, end - Date.now()), s = Math.max(0, Math.ceil(ms / 1000));
+          ui.ringNum.textContent = s; ui.ring.style.setProperty('--p', Math.max(0, ms / (t * 1000)));
+          ui.ring.classList.toggle('low', s <= 3);
+          if (s <= 0) { clearInterval(timer); timer = 0; ui.ring.classList.add('done'); ui.ringNum.textContent = 'Show!'; sound('pop'); say('show', 'point', 2000); }
+        };
+        ui.ring.classList.remove('done', 'low'); tick(); timer = setInterval(tick, 200);
+      }
+    }
+    function reveal() {
+      if (!game || game.shown || game.busy) return;
+      clearInterval(timer); timer = 0; ui.ring.hidden = true;
+      game.shown = true; game.busy = true;
+      ui.reveal.hidden = true;
+      // A short drum-roll wobble, then the answer bursts in and the gate unlocks.
+      ui.a.className = 'sm-a wait shake'; sound('tick');
+      setTimeout(function () {
+        if (!game) return;
+        game.busy = false;
+        ui.a.textContent = game.fact.a; ui.a.className = 'sm-a in';
+        ui.card.classList.remove('burst'); void ui.card.offsetWidth; ui.card.classList.add('burst');
+        ui.maze.open(game.gate);
+        ui.next.hidden = false;
+        ui.next.querySelector('span').textContent = game.gate + 1 >= ui.maze.gates ? 'Walk to the Treasure' : 'Walk to the Next Gate';
+        say('reveal', 'cheer', 1600);
+        sound('chime');
+      }, 900);
+    }
+    function nextGate() {
+      if (!game || game.busy || !game.shown) return;
+      if (game.outThis === 0 && !game.heard) { game.streak++; game.best = Math.max(game.best, game.streak); } else game.streak = 0;
+      game.gate++; game.busy = true; ui.next.hidden = true; paintTop();
+      sound('whoosh');
+      ui.maze.walkTo(game.gate, function () {
+        if (!game) return;
+        game.busy = false;
+        if (game.gate >= ui.maze.gates) finish(true); else problem();
+      });
+    }
+    // Talking: the mascot slides back to the gate before, and that gate locks again.
+    function slideBack(auto) {
+      if (!game || game.busy || !ui.maze) return;
+      if (auto && game.heard) return;          // the Shh Meter moves him back at most once per gate
+      game.heard = true; game.streak = 0;
+      stage.classList.add('sm-loud'); setTimeout(function () { stage.classList.remove('sm-loud'); }, 1400);
+      if (game.gate === 0) { banner('Too Loud!', 'loud'); say('Shh! Let’s try that again.', 'think', 1800); paintTop(); return; }
+      clearInterval(timer); timer = 0;
+      game.gate--; ui.maze.lock(game.gate); game.busy = true;
+      banner('Too Loud! Back One Gate', 'loud'); say('back', 'think', 1800);
+      ui.reveal.hidden = true; ui.next.hidden = true;
+      ui.maze.walkTo(game.gate, function () { if (!game) return; game.busy = false; problem(); });
+    }
+    function putOut(btn, n) {
+      if (btn.classList.contains('zip')) return;
+      btn.classList.add('zip'); sound('pop'); game.outThis++;
+      say(n ? n + ' is out. Shh!' : 'out', 'point', 1400);
+      setTimeout(function () { if (!game) return; if (n) game.out.push(n); else game.gone++; paintPlayers(); paintTop(); checkEnd(); }, 480);
+    }
+    function paintPlayers() {
+      ui.players.textContent = '';
+      if (set.who === 'none') {
+        var outBtn = h('button', { type: 'button', class: 'sm-btn out', html: IC.lips + '<span>Someone Is Out</span>' });
+        outBtn.onclick = function () { if (left() > 1) putOut(outBtn, ''); };
+        ui.players.append(h('div', { class: 'sm-counter' },
+          h('span', { class: 'sm-counter-label', text: 'Players Still In' }),
+          h('b', { class: 'sm-counter-num', text: String(left()) }),
+          h('div', { class: 'sm-counter-row' }, outBtn,
+            h('button', { type: 'button', class: 'sm-btn small ghost', html: IC.back + '<span>Undo</span>', onclick: function () { if (game.gone > 0) { game.gone--; paintPlayers(); paintTop(); } } }))));
+        return;
+      }
+      var LB = window.Lobby;
+      ui.players.append(
+        h('p', { class: 'sm-tip', text: 'Tap a card to put a player out. Tap again to bring them back.' }),
+        h('div', { class: 'sm-cards' + (game.names.length > 16 ? ' many' : '') }, game.names.map(function (n, i) {
+          var out = game.out.indexOf(n) >= 0, av = LB && LB.avatar ? LB.avatar(game.pets[i]) : null;
+          var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
+            av ? h('img', { src: '/assets/animals/' + av.k + '.webp', alt: '', draggable: 'false' }) : null,
+            h('span', { class: 'sm-card-name', text: n }),
+            h('i', { class: 'sm-out-stamp', text: 'Out' }));
+          b.onclick = function () {
+            var at = game.out.indexOf(n);
+            if (at >= 0) { game.out.splice(at, 1); game.outThis = Math.max(0, game.outThis - 1); sound('tap'); paintPlayers(); paintTop(); return; }
+            game.out.push(n); game.outThis++; sound('pop'); say(n + ' is out. Shh!', 'point', 1400);
+            b.classList.add('is-out', 'zap'); b.setAttribute('aria-pressed', 'true'); paintTop(); checkEnd();
+          };
+          return b;
+        })));
+    }
+    function checkEnd() { if (left() <= 1) setTimeout(function () { finish(false); }, 450); }
+
+    // ---------- Winners ----------
+    function finish(reached) {
+      if (!game) return;
+      stopMeter(); clearInterval(timer); timer = 0;
+      if (ui.maze) ui.maze.stop();
+      var winners = set.who !== 'none' ? game.names.filter(function (n) { return game.out.indexOf(n) < 0; }) : [];
+      var many = left(), gates = Math.min(game.gate, ui.maze ? ui.maze.gates : 0);
+      var g = game; game = null;
+      clear(); stage.classList.add('sm-win');
+      var mascot = TT.mascot ? TT.mascot() : null;
+      var title = reached ? 'We Found the Treasure!' : many === 1 ? 'Last One Standing!' : many + ' Silent Champions!';
+      body.append(h('div', { class: 'sm-win-box' },
+        h('div', { class: 'sm-win-art' }, mascot ? h('div', { class: 'sm-win-buddy' }, mascot) : null, reached ? h('div', { class: 'sm-win-chest', html: CHEST }) : null),
+        h('span', { class: 'sm-badge', html: IC.crown + '<span>' + (many === 1 ? 'Silent Champion' : 'Silent Champions') + '</span>' }),
+        h('h2', { text: title }),
+        set.who !== 'none' && winners.length ? h('div', { class: 'sm-winners' + (winners.length > 8 ? ' many' : '') }, winners.map(function (n) { return h('span', { class: 'sm-winner', text: n }); }))
+          : h('p', { class: 'sm-sub', text: many + (many === 1 ? ' player' : ' players') + ' made it without a sound.' }),
+        h('div', { class: 'sm-stats' },
+          h('span', null, h('b', { text: gates + ' of ' + g.gates }), ' Gates Opened'),
+          h('span', null, h('b', { text: String(g.best || 0) }), ' Best Silent Streak'),
+          h('span', null, 'Reached ', h('b', { text: F.LEVELS[g.lv - 1][1] }))),
+        h('div', { class: 'sm-actions' },
+          h('button', { type: 'button', class: 'sm-btn main', html: IC.lips + '<span>Play Again</span>', onclick: start }),
+          h('button', { type: 'button', class: 'sm-btn ghost', html: '<span>Change Settings</span>', onclick: setup }))));
+      if (mascot) mascot.mood('party', 4000);
+      TT.celebrate(stage);
+    }
+
+    // ---------- Shh Meter ----------
+    function startMeter() {
+      stopMeter();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      var m = meter = { raf: 0, over: 0, showing: 0 };
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (st) {
+        if (meter !== m) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        m.stream = st; m.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        m.an = m.ctx.createAnalyser(); m.an.fftSize = 2048; m.buf = new Float32Array(m.an.fftSize);
+        m.ctx.createMediaStreamSource(st).connect(m.an);
+        var lim = { low: -24, mid: -32, high: -40 }[set.sens] || -32, lv = 0;
+        (function frame() {
+          if (meter !== m) return;
+          m.an.getFloatTimeDomainData(m.buf);
+          var sum = 0; for (var i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
+          var db = 20 * Math.log10(Math.sqrt(sum / m.buf.length) || 1e-6);
+          var p = Math.max(0, Math.min(1, (db + 62) / ((lim + 62) / 0.8)));
+          lv += (p - lv) * 0.25;
+          if (ui.meterMsg) ui.meterMsg.textContent = db > lim ? 'Too Loud!' : 'Nice and Quiet';
+          if (ui.bar && ui.bar.isConnected) { ui.bar.style.width = Math.round(lv * 100) + '%'; ui.bar.closest('.sm-meter').classList.toggle('hot', db > lim); }
+          var now = Date.now();
+          if (db > lim) { if (!m.over) m.over = now; } else m.over = 0;
+          if (m.over && now - m.over > 350 && ui.hear && ui.hear.isConnected) {
+            if (!m.showing) slideBack(true);
+            ui.hear.hidden = false; m.showing = now; stage.classList.add('sm-loud');
+          }
+          if (m.showing && now - m.showing > 1600) { m.showing = 0; if (ui.hear) ui.hear.hidden = true; stage.classList.remove('sm-loud'); }
+          m.raf = requestAnimationFrame(frame);
+        })();
+      }).catch(function () { if (ui.meterMsg) ui.meterMsg.textContent = 'Microphone is off. Use We Heard Talking.'; });
+    }
+    function stopMeter() {
+      var m = meter; meter = null;
+      if (!m) return;
+      cancelAnimationFrame(m.raf);
+      if (m.stream) m.stream.getTracks().forEach(function (t) { t.stop(); });
+      if (m.ctx) m.ctx.close().catch(function () {});
+      stage.classList.remove('sm-loud');
+    }
+    // Leaving the page empties the mount; stop the timer and the microphone when that happens.
+    new MutationObserver(function () { if (!stage.isConnected) { stopMeter(); clearInterval(timer); } }).observe(el, { childList: true });
+
+    setup();
+    return { stop: function () { stopMeter(); clearInterval(timer); if (ui.maze) ui.maze.stop(); game = null; } };
+  }
+
+  // Preview in Labs first (Kevin, 2026-12-07: "test it out ... under the labs"). Owner-only like the other tabs.
+  if (TT.labs && TT.labs.tab) TT.labs.tab({ id: 'silent', title: 'Silent Labyrinth', order: 5, mount: function (box) {
+    var holder = h('div', { class: 'sm-lab' }); box.append(holder);
+    var api = mount(holder);
+    return { hide: function () { api.stop(); holder.remove(); } };
+  } });
+})();
