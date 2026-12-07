@@ -133,12 +133,17 @@
   function paintCode(msg) {
     var r = screen('is-code');
     var input = h('input', { class: 'pl-code-in', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-      maxlength: 8, placeholder: 'ABC-1234', 'aria-label': 'Class code' });
+      maxlength: 12, placeholder: 'ABC-1234', 'aria-label': 'Class code' });
     var err = oops(msg);
-    input.addEventListener('input', function () {
-      var at = input.value; input.value = tidyCode(at); err.textContent = '';
-      if (/^[A-Z]{3}-\d{4}$/.test(input.value)) go();
+    // Kevin's class test (2026-12-07): rewriting the box on every key trapped the dash (backspace put it
+    // right back) and broke typing on Chromebooks/Android keyboards mid-word. The box now keeps exactly what
+    // the student types (CSS shows it in capitals); the code is tidied only when it is checked.
+    input.addEventListener('input', function (e) {
+      err.textContent = '';
+      if (e.isComposing) return;
+      if (/^[A-Z]{3}-\d{4}$/.test(tidyCode(input.value)) && tidyCode(input.value).length === 8 && input.value.replace(/[^A-Za-z0-9]/g, '').length === 7) go();
     });
+    input.addEventListener('compositionend', function () { if (/^[A-Z]{3}-\d{4}$/.test(tidyCode(input.value)) && input.value.replace(/[^A-Za-z0-9]/g, '').length === 7) go(); });
     var goBtn = bigBtn('Go!', 'go', function () { go(); }, ICON.play);
     function go() {
       var code = tidyCode(input.value);
