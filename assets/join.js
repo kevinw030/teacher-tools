@@ -68,7 +68,7 @@
     var mas = TT.mascot ? TT.mascot({ mood: 'wave' }) : null;
     if (mas) setTimeout(function () { mas.mood('idle'); }, 2200);
     var code = h('input', { id: 'code', class: 'join-code-in', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-      maxlength: 8, placeholder: 'ABC 123', 'aria-describedby': 'codeHelp', value: B.showCode(preset) });
+      maxlength: 14, placeholder: 'ABC 123', 'aria-describedby': 'codeHelp', value: B.showCode(preset) });
     var name = h('input', { id: 'nick', class: 'join-name-in', type: 'text', autocomplete: 'off', maxlength: 16, placeholder: 'Like Maya or Speedy Otter' });
     if (me && me.name && !me.auto) name.value = me.name;
     var err = h('p', { class: 'join-err', role: 'alert', text: msg || '' });
@@ -80,10 +80,11 @@
       name.value = ''; nameTip.hidden = false; shake(nameTip); name.focus();
     }
     var go = h('button', { type: 'submit', class: 'btn primary big join-go' }, h('span', { text: 'Join' }), h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>' }));
+    // Never rewrite the box while a student is typing: on Chromebooks, Android and iPads that
+    // fights the keyboard (letters get dropped or doubled). Capitals come from CSS; the code is
+    // cleaned up when Join is pressed.
     code.addEventListener('input', function () {
       var c = B.cleanCode(code.value);
-      var show = c.length > 3 ? c.slice(0, 3) + ' ' + c.slice(3) : c;
-      if (code.value !== show) code.value = show;
       code.classList.toggle('full', c.length === 6);
       err.textContent = '';
     });
