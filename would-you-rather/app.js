@@ -164,7 +164,7 @@
 
     // The spin reel: a fixed-size window that questions slide through, so nothing jumps while it spins.
     var spinning = false, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var item = h('div', { class: 'bb-item' }, h('span', { text: 'What will today’s question be?' }));
+    var item = h('div', { class: 'bb-item bb-default' }, h('span', { text: 'What will today’s question be?' }));
     var reel = h('div', { class: 'wyr-reel bb-reel', 'aria-live': 'polite' }, item);
     var spinBtn = TT.button(compact ? 'Spin for Today’s Question' : 'Spin the Wheel', { icon: 'sparkle', kind: compact && !stage ? 'primary' : 'primary big', onclick: function () { spin(); } });
     var buddySpot = fun ? h('div', { class: 'wyr-spin-buddy' }) : null;
@@ -230,7 +230,8 @@
       if (fun) { (waiting ? buddySpot : midEl).append(buddy); newBtn.disabled = waiting; }
       if (waiting) {
         if (!spinning) {
-          if (!item.isConnected || item.getAttribute('aria-hidden')) { reel.textContent = ''; item = h('div', { class: 'bb-item' }, h('span', { text: 'What will today’s question be?' })); reel.append(item); }
+          // Always go back to the default card (after a Respin the old question would still sit in the reel).
+          if (!item.isConnected || item.getAttribute('aria-hidden') || !item.classList.contains('bb-default')) { reel.textContent = ''; item = h('div', { class: 'bb-item bb-default' }, h('span', { text: 'What will today’s question be?' })); reel.append(item); }
           if (fun) { clearTimeout(moodTimer); buddy.className = 'wyr-buddy idle'; mascot.mood('point'); bubble.textContent = 'Spin the wheel to find today’s question!'; }
           prevKey = null;
         }
