@@ -58,6 +58,13 @@
     count: function () { return questions.length; },
     onChange: function (fn) { listeners.push(fn); },
     reload: function () { build(); listeners.forEach(function (fn) { fn(); }); },
+    // Respin: hide today's question again so the class can spin for a new one.
+    // The hidden question stays marked as used, so the next spin always lands on a new one.
+    respin: function () {
+      if (!current()) return;
+      state.date = null; state.votes = { a: 0, b: 0 };
+      save();
+    },
     // Show this question today.
     use: function (q) {
       build(); if (!byKey[keyOf(q)]) return;
@@ -115,6 +122,12 @@
       TT.button('Yes, Spin Again', { kind: 'primary', onclick: function () { confirm.hidden = true; newBtn.hidden = false; spin(); } }),
       TT.button('Keep It', { onclick: function () { confirm.hidden = true; newBtn.hidden = false; } })
     );
+
+    // Respin hides today's question again, so it waits for a new spin (Kevin, 2026-12-08).
+    var respinBtn = TT.button('Respin', { icon: 'reset', kind: compact ? 'small wyr-respin' : 'wyr-respin', title: 'Hide this question and spin again', onclick: function () {
+      if (spinning) return;
+      confirm.hidden = true; newBtn.hidden = false; TT.wyr.respin();
+    } });
 
     // The full page gets a colorful stage and a little animated buddy. The compact one stays plain.
     var fun = !compact || stage, mascot = null, buddy = null, bubble = null, wrap, moodTimer = null, prevKey = null, prevVotes = null;
@@ -197,13 +210,14 @@
     var choicesEl, midEl = fun ? h('span', { class: 'wyr-buddy-home' }) : null;
     el.append(wrap = h('div', { class: 'wyr' + (fun ? ' fun' : ' compact') + (stage ? ' stage' : '') },
       fun ? bubble : null, spinBox,
-      choicesEl = h('div', { class: 'choices' }, A.btn, fun ? h('div', { class: 'wyr-mid' }, midEl, h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' })) : h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' }), B.btn),
+      choicesEl = h('div', { class: 'choices' }, A.btn, fun ? h('div', { class: 'wyr-mid' }, midEl, h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' }), stage ? respinBtn : null) : h('div', { class: 'or', 'aria-hidden': 'true', text: 'OR' }), B.btn),
+      compact && !stage ? h('div', { class: 'wyr-respin-row' }, respinBtn) : null,
       compact ? null : h('div', { class: 'wyr-foot' },
         h('div', { class: 'progress' }, progressLabel, h('span', { class: 'track' }, progressBar)),
         h('div', { class: 'row' },
           TT.button('Add Your Own', { icon: 'plus', onclick: function () { TT.custom.open('wyr'); } }),
           TT.button('Clear Votes', { icon: 'reset', onclick: function () { state.votes = { a: 0, b: 0 }; save(); } }),
-          confirm, newBtn))
+          confirm, respinBtn, newBtn))
     ));
 
     var footRow = null;
@@ -212,6 +226,7 @@
       var waiting = spinning || (!q && questions.length > 0);
       wrap.classList.toggle('unspun', waiting);
       spinBox.hidden = !waiting; choicesEl.hidden = waiting;
+      respinBtn.hidden = waiting; if (respinBtn.parentNode && respinBtn.parentNode.classList.contains('wyr-respin-row')) respinBtn.parentNode.hidden = waiting;
       if (fun) { (waiting ? buddySpot : midEl).append(buddy); newBtn.disabled = waiting; }
       if (waiting) {
         if (!spinning) {

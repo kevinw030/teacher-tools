@@ -46,6 +46,15 @@
     var q = TT.wyr && TT.wyr.current();
     var box = $('todayQ'), go = $('todayGo'), label = $('todayGoText');
     box.classList.toggle('secret', !q);
+    // Respin: hide today's question again so it waits for a new spin.
+    var again = $('todayRespin');
+    if (!again && go) {
+      again = h('button', { type: 'button', id: 'todayRespin', class: 'wel-q-again', title: 'Hide this question and spin again', onclick: function () { if (TT.wyr) TT.wyr.respin(); } });
+      again.insertAdjacentHTML('beforeend', TT.icon('reset'));
+      again.append(h('span', { text: 'Respin' }));
+      go.before(again);
+    }
+    if (again) again.hidden = !q;
     if (!TT.wyr || !TT.wyr.count()) { box.textContent = 'Add questions to get started.'; label.textContent = 'Open'; return; }
     if (!q) {
       box.textContent = 'It’s still a secret. Spin the wheel to find out!';
@@ -56,6 +65,7 @@
     go.onclick = null; label.textContent = 'Show the Class';
     box.textContent = q[0].charAt(0).toUpperCase() + q[0].slice(1) + ' or ' + q[1] + '?';
   }
+  if (TT.wyr && TT.wyr.onChange) TT.wyr.onChange(function () { if (!$('view-home').hidden) paintToday(); });
 
   // ---------- My links ----------
   var COLORS = ['var(--cobalt)', 'var(--coral)', 'var(--emerald)', 'var(--rose)', 'var(--violet)', 'var(--amber)'];

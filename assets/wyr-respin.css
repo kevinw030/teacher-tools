@@ -1,0 +1,22 @@
+/* Respin button: hides today's Would You Rather question so the class can spin again (2026-12-08). */
+.wyr .wyr-respin { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 700; white-space: nowrap; }
+.wyr .wyr-respin svg { width: 1em; height: 1em; }
+.wyr .wyr-respin[hidden], .wyr-respin-row[hidden], .wel-q-again[hidden] { display: none !important; }
+
+/* Morning Meeting stage: small ink-outlined pill under the OR circle. */
+.wyr.stage .wyr-mid .wyr-respin { margin-top: 6px; padding: 5px 12px; font-size: 13px; border-radius: 99px; background: #fff; color: #1B1740; border: 2.5px solid #1B1740; box-shadow: 0 3px 0 #1B1740; transition: transform .45s var(--spring, ease); }
+.wyr.stage .wyr-mid .wyr-respin:hover { transform: translateY(-2px); }
+.wyr.stage .wyr-mid .wyr-respin:active { transform: translateY(1px); box-shadow: 0 1px 0 #1B1740; }
+
+/* Board widget (compact, plain): a quiet row under the two choices. */
+.wyr-respin-row { display: flex; justify-content: flex-end; margin-top: -8px; }
+.wyr.compact .wyr-respin-row .wyr-respin { padding: 4px 10px; font-size: 13px; }
+
+/* Home banner: outline pill next to Show the Class. */
+.wel-q-again { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2, 8px); padding: 9px 18px; border-radius: 99px; border: 2px solid var(--wel-cream, #fff); background: transparent; color: var(--wel-cream, #fff); font-family: var(--display); font-weight: 800; font-size: clamp(14px, 1.2vw, 17px); cursor: pointer; white-space: nowrap; transition: transform .45s var(--spring, ease), background .2s; }
+.wel-q-again svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.wel-q-again:hover { transform: scale(1.04); background: rgba(255,255,255,.12); }
+.wel-q-again:active { transform: scale(.95); }
+.wel-q-again:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.wel-q-again + .wel-q-go { margin-left: calc(var(--s3, 12px) - var(--s5, 20px)); }
+@media (max-width: 640px) { .wel-q-again span { display: none; } .wel-q-again { padding: 9px 11px; } }
