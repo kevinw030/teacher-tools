@@ -435,3 +435,31 @@
 .sm-card-tot.used { animation: lt-used .9s ease; }
 @keyframes lt-used { 0% { scale: 1.8; background: #B07BFF; color: #fff; } 60% { scale: 1.2; } 100% { scale: 1; } }
 .sm-card-p .sm-card-tot ~ .sm-got { top: 32px; }
+
+/* ---------- Tidy setup (Kevin, 2026-12-09): numbered steps, one setting per row, summary on the left ---------- */
+.sm-setup .sm-setup-grid { grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); }
+.sm-setup .sm-hero { position: sticky; top: 12px; }
+.sm-setup .sm-hero h2 { font-size: clamp(32px, 3.6vw, 52px); }
+.sm-setup .sm-hero > p { font-size: clamp(16px, 1.3vw, 19px); }
+.sm-sum { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 16px 18px; border-radius: 22px; background: rgba(255, 255, 255, .78); border: 3px solid var(--sm-ink); box-shadow: 0 5px 0 var(--sm-ink); }
+.sm-sum h3 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: #5B5780; }
+.sm-sum dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.sm-sum dl > div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; }
+.sm-sum dt { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #7A76A0; }
+.sm-sum dd { margin: 0; font-weight: 800; color: var(--sm-ink); font-size: 16px; }
+.sm-sum .sm-go { align-self: stretch; justify-content: center; font-size: clamp(20px, 1.9vw, 26px); }
+.sm-steps { gap: 0; padding: 6px clamp(14px, 1.8vw, 22px); }
+.sm-step { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+.sm-step + .sm-step { border-top: 2px dashed #D9D4F0; }
+.sm-card .sm-step-t { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--display); font-size: clamp(19px, 1.6vw, 23px); text-transform: none; letter-spacing: 0; color: var(--sm-ink); }
+.sm-step-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #6B3FE0; color: #fff; border: 2px solid var(--sm-ink); font-size: 16px; flex: none; }
+.sm-row { display: grid; grid-template-columns: 136px 1fr; gap: 12px; align-items: center; }
+.sm-row-l { display: flex; flex-direction: column; }
+.sm-row-l b { font-weight: 800; color: var(--sm-ink); font-size: 16px; }
+.sm-row-l small { font-size: 12.5px; font-weight: 700; color: #6A6690; line-height: 1.2; }
+.sm-row-r { min-width: 0; }
+.sm-steps .sm-pills { gap: 6px; }
+.sm-steps .sm-pill { padding: 7px 13px; }
+.sm-row .sm-sens { margin: 0; }
+@media (max-width: 1100px) { .sm-row { grid-template-columns: 1fr; gap: 6px; } }
+@media (max-width: 860px) { .sm-setup .sm-setup-grid { grid-template-columns: 1fr; } .sm-setup .sm-hero { position: static; } }

@@ -137,36 +137,51 @@
         ? h('div', { class: 'sm-who' }, h('p', { class: 'sm-note', text: 'Students join at edsidekick.com/join with a class code and answer on their own device. A wrong answer puts them out automatically. You can still tap a card for talking.' }))
         : h('div', { class: 'sm-who' }, h('label', { class: 'sm-count-row' }, h('span', { text: 'How Many Players?' }), countIn),
             h('p', { class: 'sm-note', text: 'No names on the screen. Tap Out each time someone is out.' }));
+      // Kevin (2026-12-09): "tidy up the game set up screen". Four numbered steps with one setting per row,
+      // and a summary + Enter button on the left that stays in view.
+      function row(label, hint, ctl) {
+        return h('div', { class: 'sm-row' }, h('div', { class: 'sm-row-l' }, h('b', { text: label }), hint ? h('small', { text: hint }) : null), h('div', { class: 'sm-row-r' }, ctl));
+      }
+      function step(n, title, kids) {
+        return h('section', { class: 'sm-step' }, h('h3', { class: 'sm-step-t' }, h('span', { class: 'sm-step-n', text: n }), h('span', { text: title })), kids);
+      }
+      var opName = F.opName(set.op), lvName0 = F.LEVELS[set.lv - 1] ? F.LEVELS[set.lv - 1][1] : '';
+      var whoText = set.who === 'class' ? present.length + ' players from ' + (TT.roster.lists().filter(function (l) { return l.id === TT.roster.activeId(); })[0] || { name: 'your class' }).name
+        : set.who === 'typed' ? typedNames().length + ' typed names' : set.who === 'devices' ? 'Students join on their devices' : (set.count || 24) + ' players, no names';
+      var sum = [
+        ['Players', whoText],
+        ['Math', opName + ', ' + lvName0 + (set.climb ? ' (levels up)' : '')],
+        ['Labyrinth', (+set.gates || 12) + ' doors, the last is a Boss Door'],
+        ['Think Time', set.think ? set.think + ' seconds, then it reveals' : 'You reveal each answer'],
+        set.who !== 'none' ? ['Magic Totems', set.totems ? set.totems + ' each' : 'None'] : null,
+        ['Mode', silent() ? 'Silent' + (set.meter ? ', Shh Meter on' : ', no microphone') : 'Standard (talking is okay)']
+      ].filter(Boolean);
       body.append(
         h('div', { class: 'sm-setup-grid' },
           h('div', { class: 'sm-hero' },
             h('span', { class: 'sm-badge', html: (silent() ? IC.lips : IC.hand) + '<span>' + (silent() ? 'A Silent Game' : 'A Math Game') + '</span>' }),
             h('h2', { text: silent() ? 'Silent Math Labyrinth' : 'Math Labyrinth' }),
-            h('p', { text: silent() ? 'Every gate in the maze is a math problem. Answer without a sound to open it. Talk, and you’re out. Reach the treasure to win!' : 'Every gate in the maze is a math problem. Get it right to open the gate. Reach the treasure to win!' }),
-            rulesRow(false)),
-          h('div', { class: 'sm-card' },
-            h('h3', { text: 'Game Mode' }),
-            pills([['silent', 'Silent Mode', 'No talking. Noise moves you back.'], ['standard', 'Standard Mode', 'No sound bar. Talking is okay.']], set.mode, function (v) { set.mode = v; keep(); setup(); }),
-            h('h3', { text: 'Players' }),
-            pills([['class', 'Class List'], ['typed', 'Type Names']].concat(canLive() ? [['devices', 'Student Devices', 'Join with a class code']] : []).concat([['none', 'No Names']]), set.who, function (v) { set.who = v; keep(); setup(); }),
-            who,
-            h('h3', { text: 'Math' }),
-            pills(F.OPS.map(function (o) { return [o[0], o[1], o[2]]; }), set.op, function (v) { set.op = v; keep(); setup(); }),
-            h('h3', { text: 'Level' }),
-            pills(F.LEVELS.map(function (l, i) { return [+l[0], l[1], F.HINT[set.op][i]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); }),
-            h('h3', { text: 'Labyrinth Size' }),
-            pills([[8, 'Short', '8 gates'], [12, 'Medium', '12 gates'], [16, 'Long', '16 gates']], set.gates, function (v) { set.gates = v; keep(); setup(); }),
-            h('h3', { text: 'Level Up as We Go' }),
-            pills([[1, 'On', 'Harder deeper in the maze'], [0, 'Off', 'Stay at this level']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }),
-            h('h3', { text: 'Think Time' }),
-            pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); }),
-            set.who !== 'none' ? h('h3', { class: 'sm-h-totem', html: (TT.silentLoot ? TT.silentLoot.totem() : '') + '<span>Magic Totems</span>' }) : null,
-            set.who !== 'none' ? pills([[0, 'None'], [1, '1 Each', 'Saves a player once'], [2, '2 Each'], [3, '3 Each']], +set.totems || 0, function (v) { set.totems = v; keep(); setup(); }) : null,
-            silent() ? h('h3', { text: 'Shh Meter' }) : null,
-            silent() ? pills([[0, 'Off', 'Use the We Heard Talking button'], [1, 'On', 'Uses the microphone']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); }) : null,
-            meterOn() ? h('h3', { text: 'Mic Sensitivity' }) : null,
-            meterOn() ? sensRow() : null,
-            h('button', { type: 'button', class: 'sm-go', onclick: start, html: IC.lips + '<span>Enter the Labyrinth</span>' }))));
+            h('p', { text: silent() ? 'Each door in the dungeon is a math problem. Answer without a sound to open it. Collect gems and reach the treasure!' : 'Each door in the dungeon is a math problem. Get it right to open it. Collect gems and reach the treasure!' }),
+            h('div', { class: 'sm-sum' },
+              h('h3', { text: 'Your Game' }),
+              h('dl', null, sum.map(function (x) { return h('div', null, h('dt', { text: x[0] }), h('dd', { text: x[1] })); })),
+              h('button', { type: 'button', class: 'sm-go', onclick: start, html: IC.lips + '<span>Enter the Labyrinth</span>' }))),
+          h('div', { class: 'sm-card sm-steps' },
+            step('1', 'Who Is Playing?', [
+              pills([['class', 'Class List'], ['typed', 'Type Names']].concat(canLive() ? [['devices', 'Student Devices']] : []).concat([['none', 'No Names']]), set.who, function (v) { set.who = v; keep(); setup(); }),
+              who]),
+            step('2', 'The Math', [
+              row('Math', null, pills(F.OPS.map(function (o) { return [o[0], o[1]]; }), set.op, function (v) { set.op = v; keep(); setup(); })),
+              row('Level', F.HINT[set.op][set.lv - 1], pills(F.LEVELS.map(function (l) { return [+l[0], l[1]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); })),
+              row('Level Up', 'Harder deeper in', pills([[1, 'On'], [0, 'Off']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }))]),
+            step('3', 'The Dungeon', [
+              row('Size', 'Doors to open', pills([[8, '8'], [12, '12'], [16, '16']], set.gates, function (v) { set.gates = v; keep(); setup(); })),
+              row('Think Time', 'Answer shows by itself', pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); })),
+              set.who !== 'none' ? row('Magic Totems', 'Each one saves a player once', pills([[0, 'None'], [1, '1'], [2, '2'], [3, '3']], +set.totems || 0, function (v) { set.totems = v; keep(); setup(); })) : null]),
+            step('4', 'Sound Rules', [
+              row('Mode', silent() ? 'No talking. Noise moves you back.' : 'No sound bar. Talking is okay.', pills([['silent', 'Silent'], ['standard', 'Standard']], set.mode, function (v) { set.mode = v; keep(); setup(); })),
+              silent() ? row('Shh Meter', set.meter ? 'Listens with the microphone' : 'Use the We Heard Talking button', pills([[1, 'On'], [0, 'Off']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); })) : null,
+              meterOn() ? row('Mic Sensitivity', null, sensRow()) : null]))));
     }
     // Mic sensitivity: a 1 to 10 slider (here and on the sound bar during the game).
     function sensWord(n) { return n <= 3 ? 'Only Loud Talking' : n <= 7 ? 'Normal Talking' : 'Even Whispers'; }
