@@ -20,3 +20,15 @@
 .js-mine b { font: 900 52px/1 var(--display); color: #4B2BB8; }
 .js-reveal.good h1 { color: #0FA974; }
 .js-out-stamp { padding: 4px 22px; border: 5px solid #E5243B; border-radius: 16px; color: #E5243B; rotate: -10deg; font: 900 44px/1 var(--display); text-transform: uppercase; }
+/* Gems + boss tag (2026-12-09) */
+.js-tags { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.js-gems { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border-radius: 99px; background: #FFF1F4; border: 2px solid #1B1740; color: #1B1740; }
+.js-gems svg { width: 22px; height: 20px; }
+.js-gems b { font: 900 20px/1 var(--display); }
+.js-boss { color: #C2185B; font-weight: 900; }
+.js-gem-total b { display: inline-flex; align-items: center; gap: 8px; }
+.js-gem-total svg { width: 44px; height: 40px; }
+.js-tot svg { width: 18px; height: 24px; }
+.js-totem-big { width: 90px; margin: 0 auto; animation: js-totem 1s ease-in-out infinite alternate; }
+.js-totem-big svg { width: 100%; display: block; }
+@keyframes js-totem { to { transform: translateY(-8px) rotate(4deg); } }

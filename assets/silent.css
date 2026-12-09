@@ -342,3 +342,96 @@
 .sm-meter-sens b { min-width: 1.4em; text-align: center; font-family: var(--display); }
 .sm-sens-btn { width: 30px; height: 30px; border-radius: 9px; border: 2px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .15); color: #fff; font: 900 18px/1 var(--display); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .dg.dg-fwd .dg-world, .dg.dg-bwd .dg-world { transform: none; } }
+
+/* ---------- Loot: gems, surprises, boss door, podium (Kevin, 2026-12-09; tools/silent-loot.js) ---------- */
+.lt-gem { display: block; }
+.sm-chip.gems { align-items: center; }
+.sm-chip.gems .lt-gem { width: 24px; height: 22px; align-self: center; }
+.sm-chip.gems b { color: #FFB3C2; }
+.sm-card-gems { position: absolute; top: 4px; left: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 4px; border-radius: 99px; background: #fff; border: 2px solid #1B1740;
+  font-family: var(--display); font-weight: 900; font-size: 15px; line-height: 1.2; color: #1B1740; }
+.sm-card-gems .lt-gem { width: 16px; height: 15px; }
+.sm-card-gems.up { animation: lt-up .7s var(--spring, ease); }
+@keyframes lt-up { 0% { scale: 1; } 35% { scale: 1.45; background: #FFE27A; } 100% { scale: 1; } }
+.mz-gate.surprise:not(.open) .mz-gate-bg { fill: #B07BFF; }
+.mz-gate.boss:not(.open) .mz-gate-bg { fill: #FF5D6C; }
+.sm-banner.surprise { background: #B07BFF; color: #fff; }
+.sm-banner.boss { background: #C2185B; color: #fff; }
+
+/* The big countdown ring in the dungeon */
+.dg .sm-ring { left: 2%; top: 3.5%; width: 16cqw; z-index: 3; box-shadow: 0 .5cqw 0 rgba(0, 0, 0, .35); }
+.dg .sm-ring::before { inset: 1cqw; }
+.dg .sm-ring span { font-size: 6cqw; line-height: 1; margin-top: -1cqw; }
+.dg .sm-ring .sm-ring-lbl { position: absolute; bottom: 22%; left: 0; right: 0; text-align: center; color: #FFE27A; font: 800 1.45cqw var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.dg .sm-ring.travel { background: conic-gradient(#5BE0A6 calc(var(--p) * 360deg), rgba(255, 255, 255, .15) 0); }
+.dg .sm-ring.travel .sm-ring-lbl { color: #5BE0A6; }
+.dg .sm-ring.low:not(.travel) span { color: #FFC233; }
+.dg .sm-ring.beat { animation: lt-beat .45s var(--spring, ease); }
+@keyframes lt-beat { 30% { scale: 1.16; } }
+
+/* The room's gem floats in the open doorway, then flies off to the class bag */
+.dg-gem { position: absolute; left: 50%; top: 76%; width: 6cqw; translate: -50% -50%; z-index: 1; filter: drop-shadow(0 0 1.6cqw rgba(255, 255, 255, .9)); }
+.dg-gem[hidden] { display: none; }
+.dg-gem .lt-gem { width: 100%; height: auto; }
+.dg-gem b { position: absolute; left: 82%; top: -10%; padding: .1cqw .7cqw; border-radius: 99px; background: #fff; border: .25cqw solid #1B1740; color: #1B1740; font: 900 1.8cqw var(--display); }
+.dg-gem.in { animation: lt-gem-in .8s var(--spring, ease) .5s both, lt-float 1.6s ease-in-out 1.3s infinite alternate; }
+@keyframes lt-gem-in { from { opacity: 0; scale: .2; } }
+@keyframes lt-float { to { translate: -50% -62%; } }
+.dg-gem.take { transition: left .6s ease-in, top .6s ease-in, scale .6s ease-in, opacity .6s ease-in .2s; left: 8%; top: 70%; scale: .3; opacity: 0; }
+/* A surprise pops out of the doorway */
+.dg-prize { position: absolute; left: 50%; top: 61%; width: 9cqw; translate: -50% -50%; z-index: 2; filter: drop-shadow(0 0 2cqw rgba(255, 255, 255, .85)); }
+.dg-prize[hidden] { display: none; }
+.dg-prize svg { width: 100%; display: block; }
+.dg-prize.in { animation: lt-prize 1s var(--spring, ease) .3s both, lt-float 1.6s ease-in-out 1.3s infinite alternate; }
+@keyframes lt-prize { from { opacity: 0; scale: .2; rotate: -30deg; } }
+/* The boss: a big friendly stone golem beside the door */
+.dg-golem { position: absolute; left: 63%; bottom: 7%; width: 20cqw; z-index: 1; transform-origin: 50% 100%; animation: lt-golem 2.4s ease-in-out infinite alternate, sm-pop .8s var(--spring, ease); }
+.dg-golem[hidden] { display: none; }
+.dg-golem svg { width: 100%; display: block; overflow: visible; }
+@keyframes lt-golem { to { transform: translateY(-.8cqw) rotate(-2deg); } }
+.lt-core { animation: dg-glow .9s ease-in-out infinite alternate; }
+.dg-golem.beaten { animation: lt-beaten 1.3s ease-in forwards; }
+@keyframes lt-beaten { 0%, 40% { transform: translateX(0); } 10%, 30% { transform: translateX(-1cqw) rotate(-4deg); } 20% { transform: translateX(1cqw) rotate(4deg); } 100% { transform: translateY(4cqw) scale(.6); opacity: 0; filter: brightness(2.4); } }
+.dg[data-room="boss"] .dg-plaque { border-color: #C2185B; box-shadow: 0 0 0 .5cqw #FFC233, 0 0 3cqw rgba(255, 107, 214, .8); }
+.dg[data-room="boss"] .dg-plaque .sm-q { font-size: 4cqw; }
+
+/* Winners: podium for the most gems */
+.sm-win-box.has-pod { flex-direction: row; flex-wrap: wrap; align-items: center; gap: clamp(16px, 3vw, 40px); }
+.sm-win-main { display: flex; flex-direction: column; align-items: center; gap: 14px; flex: 1 1 380px; min-width: 0; }
+.sm-win-box.has-pod h2 { font-size: clamp(32px, 4vw, 60px); }
+.sm-stat-gems { display: inline-flex; align-items: center; gap: 6px; }
+.sm-stat-gems .lt-gem { width: 22px; height: 20px; }
+.lt-podium-box { flex: 1 1 420px; max-width: 620px; padding: clamp(14px, 2vw, 22px); border-radius: 26px; background: rgba(255, 255, 255, .72); border: 3px solid #1B1740; box-shadow: 0 6px 0 #1B1740; }
+.lt-podium-t { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; font: 900 clamp(24px, 2.6vw, 36px) var(--display); color: #1B1740; }
+.lt-podium-t .lt-gem { width: 34px; height: 31px; }
+.lt-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 10px; }
+.lt-podium:has(> :only-child) { grid-template-columns: minmax(0, 220px); justify-content: center; }
+.lt-step { --c: #7B4DEB; display: flex; flex-direction: column; align-items: center; animation: lt-rise .7s var(--spring, ease) both; }
+.lt-step.s1 { animation-delay: .6s; } .lt-step.s2 { animation-delay: .3s; } .lt-step.s3 { animation-delay: 0s; }
+@keyframes lt-rise { from { opacity: 0; transform: translateY(40px); } }
+.lt-who { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-bottom: 6px; min-width: 0; max-width: 100%; }
+.lt-who img { width: clamp(56px, 6vw, 92px); aspect-ratio: 1; object-fit: contain; }
+.lt-step.p1 .lt-who img { width: clamp(72px, 8vw, 120px); }
+.lt-name { font: 900 clamp(16px, 1.5vw, 22px) var(--display); color: #1B1740; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-count { display: inline-flex; align-items: center; gap: 4px; font: 900 clamp(18px, 1.6vw, 24px) var(--display); color: #1B1740; }
+.lt-count .lt-gem { width: 22px; height: 20px; }
+.lt-block { width: 100%; display: grid; place-items: center; border-radius: 14px 14px 6px 6px; border: 3px solid #1B1740; background: color-mix(in srgb, var(--c) 55%, #fff); color: #1B1740; font: 900 clamp(22px, 2.4vw, 34px) var(--display); }
+.lt-step.p1 .lt-block { height: clamp(110px, 13vh, 150px); background: #FFC233; }
+.lt-step.p2 .lt-block { height: clamp(80px, 9vh, 110px); background: #DCE3EE; }
+.lt-step.p3 .lt-block { height: clamp(60px, 7vh, 84px); background: #F0B48A; }
+.lt-rest { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; max-height: 22vh; overflow: auto; }
+.lt-rest-p { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: #fff; border: 2px solid #CFCBE8; font-weight: 700; color: #1B1740; }
+.lt-rest-g { display: inline-flex; align-items: center; gap: 3px; font-family: var(--display); font-weight: 900; }
+.lt-rest-g .lt-gem { width: 15px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .dg-golem, .dg-gem.in, .dg-prize.in { animation: none; } }
+/* Magic Totems (Kevin, 2026-12-09) */
+.lt-totem { display: block; }
+.sm-h-totem { display: flex; align-items: center; gap: 6px; }
+.sm-h-totem .lt-totem { width: 20px; height: 26px; }
+.sm-card-tot { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 4px; border-radius: 99px; background: #fff; border: 2px solid #1B1740;
+  font-family: var(--display); font-weight: 900; font-size: 15px; line-height: 1.2; color: #1B1740; }
+.sm-card-tot .lt-totem { width: 13px; height: 17px; }
+.sm-card-tot.none { opacity: .45; filter: grayscale(1); }
+.sm-card-tot.used { animation: lt-used .9s ease; }
+@keyframes lt-used { 0% { scale: 1.8; background: #B07BFF; color: #fff; } 60% { scale: 1.2; } 100% { scale: 1; } }
+.sm-card-p .sm-card-tot ~ .sm-got { top: 32px; }

@@ -117,6 +117,7 @@
       },
       open: function (k) { if (gates[k]) gates[k].classList.add('open'); },
       lock: function (k) { if (gates[k]) gates[k].classList.remove('open'); },
+      mark: function (k, cls) { if (gates[k]) gates[k].classList.add(cls); },
       stop: function () { clearInterval(walking); walking = 0; }
     };
   };

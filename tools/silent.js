@@ -27,7 +27,7 @@
   function sound(n) { if (TT.fx && TT.fx.sound) TT.fx.sound(n); }
 
   function mount(el) {
-    var set = Object.assign({ op: 'mul', lv: 2, think: 10, climb: true, gates: 12, who: 'class', typed: '', meter: true, sens: 'mid', mode: 'silent' }, TT.load(KEY, {}) || {});
+    var set = Object.assign({ op: 'mul', lv: 2, think: 10, climb: true, gates: 12, who: 'class', typed: '', meter: true, sens: 'mid', mode: 'silent', totems: 1 }, TT.load(KEY, {}) || {});
     // Mic sensitivity 1 (only loud talking) to 10 (even whispers). Older saves used three words.
     if (!(set.sensN >= 1 && set.sensN <= 10)) set.sensN = { low: 3, mid: 5, high: 8 }[set.sens] || 5;
     // Kevin (2026-12-09): Standard Mode is the same game with no sound bar and nothing moving back for noise.
@@ -36,6 +36,15 @@
     function limit() { return -18 - set.sensN * 3; }
     if (!F || !F.okOp(set.op)) set.op = 'mul';
     function keep() { TT.save(KEY, set); }
+    var LT = TT.silentLoot;
+    function totOf(k) { return game && game.tot ? game.tot[k] || 0 : 0; }
+    // Kevin (2026-12-09): Magic Totems. A player with a totem who would go out loses the totem instead.
+    function useTotem(k) {
+      if (!totOf(k)) return false;
+      game.tot[k]--; game.saved.push(k); sound('chime');
+      return true;
+    }
+    function gemsOf(k) { return game && game.gems ? game.gems[k] || 0 : 0; }
     var stage = h('div', { class: 'ar-stage sm-stage' }, h('div', { class: 'ar-scene', 'aria-hidden': 'true' }, h('i', { class: 'a' }), h('i', { class: 'b' }), h('i', { class: 'c' })));
     var body = h('div', { class: 'sm-body' });
     stage.append(body);
@@ -60,7 +69,7 @@
           people = list.filter(function (p) { return !p.host; }).map(function (p) { return { id: String(p.id).slice(0, 40), av: p.av | 0, n: LB.safeName(p.name, p.av) }; });
           // A student who joins after the game started gets a card too.
           if (game && game.info && game.playing) people.forEach(function (p) {
-            if (!game.info[p.id]) { game.info[p.id] = { n: p.n, av: p.av }; game.names.push(p.id); if (ui.players) { paintPlayers(); paintTop(); } }
+            if (!game.info[p.id]) { game.info[p.id] = { n: p.n, av: p.av }; game.names.push(p.id); game.tot[p.id] = +set.totems || 0; if (ui.players) { paintPlayers(); paintTop(); } }
           });
           if (onPeopleChange) onPeopleChange();
         },
@@ -81,7 +90,7 @@
       if (game && game.done) { m.phase = 'done'; m.champs = game.champs || []; m.escaped = !!game.escaped; m.out = game.out.slice(); }
       else if (game && game.playing && game.fact) {
         m.phase = game.shown ? 'reveal' : 'q'; m.qid = game.qid; m.q = game.fact.q; m.out = game.out.slice();
-        m.got = Object.keys(game.ans || {}); m.gate = game.gate; m.gates = game.gates;
+        m.got = Object.keys(game.ans || {}); m.gate = game.gate; m.gates = game.gates; m.gems = game.gems || {}; m.tot = game.tot || {}; m.saved = game.saved || []; m.boss = !!game.fact.boss;
         if (game.shown) m.a = game.fact.a;
       }
       conn.send('silent', m);
@@ -151,6 +160,8 @@
             pills([[1, 'On', 'Harder deeper in the maze'], [0, 'Off', 'Stay at this level']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }),
             h('h3', { text: 'Think Time' }),
             pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); }),
+            set.who !== 'none' ? h('h3', { class: 'sm-h-totem', html: (TT.silentLoot ? TT.silentLoot.totem() : '') + '<span>Magic Totems</span>' }) : null,
+            set.who !== 'none' ? pills([[0, 'None'], [1, '1 Each', 'Saves a player once'], [2, '2 Each'], [3, '3 Each']], +set.totems || 0, function (v) { set.totems = v; keep(); setup(); }) : null,
             silent() ? h('h3', { text: 'Shh Meter' }) : null,
             silent() ? pills([[0, 'Off', 'Use the We Heard Talking button'], [1, 'On', 'Uses the microphone']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); }) : null,
             meterOn() ? h('h3', { text: 'Mic Sensitivity' }) : null,
@@ -237,7 +248,8 @@
     }
     function intro(names, info) {
       lastDone = null;
-      game = { names: names, info: info, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false, qid: 0, ans: {} };
+      game = { tot: {}, saved: [], gems: {}, bag: 0, paid: {}, used: {}, names: names, info: info, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false, qid: 0, ans: {} };
+      if (set.who !== 'none') names.forEach(function (k) { game.tot[k] = +set.totems || 0; });
       game.pets = TT.shuffle(Array.from({ length: 50 }, function (x, i) { return i; }));
       if (game.count < (info ? 1 : 2)) { setup(); return; }
       if (meterOn()) startMeter();
@@ -299,18 +311,24 @@
     function play() {
       clear(); stage.classList.add('sm-play');
       var G = +set.gates || 12;
+      game.plan = LT ? LT.plan(G) : {};
       game.playing = true; game.gates = G; game.gate = 0; game.lv = set.lv; game.streak = 0; game.best = 0; game.outThis = 0; game.sudden = false; game.busy = true;
       // Kevin (2026-12-09): the class travels through a dungeon, one room per gate; the maze is the mini-map.
       ui.maze = TT.silentMaze({ gates: G, mini: true });
       ui.dg = TT.silentDungeon(); ui.dg.room(0, false); ui.dg.map.append(ui.maze.el);
+      // Surprise rooms show a star on the mini-map; the boss gate is red.
+      Object.keys(game.plan).forEach(function (k) { ui.maze.mark(+k, 'surprise'); });
+      ui.maze.mark(G - 1, 'boss');
       ui.mascot = TT.mascot ? TT.mascot() : null;
       ui.bubble = h('div', { class: 'sm-bubble', 'aria-live': 'polite' });
       if (ui.mascot) ui.dg.hero.append(ui.bubble, ui.mascot);
       ui.gateN = h('b'); ui.streak = h('b'); ui.lvl = h('b');
       ui.standFill = h('span', { class: 'sm-stand-fill' }); ui.standText = h('span', { class: 'sm-stand-text' });
       ui.q = h('div', { class: 'sm-q' }); ui.a = h('div', { class: 'sm-a', 'aria-live': 'polite' });
-      ui.ring = h('div', { class: 'sm-ring' }); ui.ringNum = h('span');
-      ui.ring.append(ui.ringNum);
+      // Kevin (2026-12-09): a big, clear countdown. It reveals the answer by itself, then counts 5 seconds
+      // of travel to the next door.
+      ui.ring = h('div', { class: 'sm-ring' }); ui.ringNum = h('span'); ui.ringLbl = h('small', { class: 'sm-ring-lbl' });
+      ui.ring.append(ui.ringNum, ui.ringLbl);
       ui.hear = h('div', { class: 'sm-hear', html: IC.ear + '<span>I Hear Talking!</span>', hidden: true });
       ui.bar = h('span', { class: 'sm-meter-fill' });
       ui.reveal = h('button', { type: 'button', class: 'sm-btn main', html: IC.eye + '<span>Reveal Answer</span>', onclick: reveal });
@@ -326,6 +344,7 @@
           h('div', { class: 'sm-chip' }, h('span', { text: 'Gate' }), ui.gateN),
           h('div', { class: 'sm-chip lv' }, h('span', { text: 'Level' }), ui.lvl),
           h('div', { class: 'sm-chip streak' }, h('span', { text: silent() ? 'Silent Streak' : 'Streak' }), ui.streak),
+          h('div', { class: 'sm-chip gems', html: (LT ? LT.gem('#FF4D6D') : '') + '<span>Class Gems</span>' }, ui.bag = h('b', { text: '0' })),
           h('div', { class: 'sm-top-end' },
             silent() ? h('button', { type: 'button', class: 'sm-btn small loud', html: IC.ear + '<span>We Heard Talking</span>', onclick: function () { slideBack(); } }) : null,
             h('button', { type: 'button', class: 'sm-btn small', html: IC.crown + '<span>End and Crown Winners</span>', onclick: function () { finish(false); } }),
@@ -347,7 +366,7 @@
     function bumpSens(d) { set.sensN = Math.max(1, Math.min(10, set.sensN + d)); keep(); if (ui.sensN) ui.sensN.textContent = set.sensN; }
     function paintTop() {
       ui.gateN.textContent = Math.min(game.gate + 1, ui.maze.gates) + ' of ' + ui.maze.gates;
-      ui.streak.textContent = game.streak; ui.lvl.textContent = lvName();
+      ui.streak.textContent = game.streak; ui.lvl.textContent = lvName(); if (ui.bag) ui.bag.textContent = game.bag;
       ui.standFill.style.width = Math.round(left() / total() * 100) + '%';
       ui.standText.textContent = left() + ' of ' + total() + ' Still Standing';
     }
@@ -359,29 +378,40 @@
       var lv = set.climb ? Math.min(3, set.lv + Math.floor(game.gate * 3 / G)) : set.lv;
       if (lv !== game.lv) { game.lv = lv; news = 'level'; }
       if (!game.sudden && (game.gate >= G - 2 || (total() > 3 && left() <= 3))) { game.sudden = true; stage.classList.add('sm-sudden'); news = 'sudden'; }
-      game.fact = F.next(set.op, game.lv, game.fact); game.shown = false; game.outThis = 0; game.heard = false;
-      game.qid++; game.ans = {}; sendState(); if (game.info) paintPlayers();
+      var isBoss = game.gate === G - 1 && LT;
+      if (isBoss) news = 'boss';
+      game.fact = isBoss ? LT.boss(set.op, game.lv) : F.next(set.op, game.lv, game.fact); game.shown = false; game.outThis = 0; game.heard = false;
+      game.qid++; game.ans = {}; game.saved = []; sendState(); if (game.info) paintPlayers();
       paintTop();
       ui.q.textContent = game.fact.q; ui.q.classList.remove('in'); void ui.q.offsetWidth; ui.q.classList.add('in');
       ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
       ui.reveal.hidden = false; ui.next.hidden = true;
-      if (news === 'sudden') { banner('Sudden Death!', 'sudden'); say('Final gates! Every answer counts!', 'point', 2400); }
+      if (news === 'boss') { banner('Boss Door!', 'boss'); say('A guardian! Two steps to beat it!', 'point', 2600); }
+      else if (news === 'sudden') { banner('Sudden Death!', 'sudden'); say('Final gates! Every answer counts!', 'point', 2400); }
       else if (news === 'level') { banner('Level Up! ' + lvName(), 'level'); say('Deeper in, harder problems!', 'cheer', 1800); }
       else if (game.streak && game.streak % 3 === 0) say('streak', 'cheer', 1800);
       else say('think', 'think');
       if (!news) sound('whoosh');
-      var t = set.think && game.sudden ? Math.max(3, Math.ceil(set.think / 2)) : set.think;
+      // The boss gets extra think time; other Sudden Death gates get half.
+      var t = !set.think ? 0 : isBoss ? Math.round(set.think * 1.5) : game.sudden ? Math.max(3, Math.ceil(set.think / 2)) : set.think;
       ui.ring.hidden = !t;
-      if (t) {
-        var end = Date.now() + t * 1000 + (news ? 1200 : 0);
-        var tick = function () {
-          var ms = Math.min(t * 1000, end - Date.now()), s = Math.max(0, Math.ceil(ms / 1000));
-          ui.ringNum.textContent = s; ui.ring.style.setProperty('--p', Math.max(0, ms / (t * 1000)));
-          ui.ring.classList.toggle('low', s <= 3);
-          if (s <= 0) { clearInterval(timer); timer = 0; ui.ring.classList.add('done'); ui.ringNum.textContent = 'Show!'; sound('pop'); say('show', 'point', 2000); }
-        };
-        ui.ring.classList.remove('done', 'low'); tick(); timer = setInterval(tick, 200);
-      }
+      if (t) countdown(t, news ? 1200 : 0, 'Answer In', function () { sound('pop'); reveal(); });
+    }
+    // The big ring: counts down t seconds, then calls done. Shared by the answer reveal and the travel time.
+    function countdown(t, wait, label, done) {
+      clearInterval(timer);
+      var end = Date.now() + t * 1000 + wait, last = -1;
+      ui.ring.hidden = false; ui.ringLbl.textContent = label;
+      ui.ring.classList.remove('done', 'low', 'travel'); if (label !== 'Answer In') ui.ring.classList.add('travel');
+      var tick = function () {
+        var ms = Math.min(t * 1000, end - Date.now()), s = Math.max(0, Math.ceil(ms / 1000));
+        ui.ringNum.textContent = s; ui.ring.style.setProperty('--p', Math.max(0, ms / (t * 1000)));
+        ui.ring.classList.toggle('low', s <= 3);
+        if (s !== last && s > 0 && s <= 3) { ui.ring.classList.remove('beat'); void ui.ring.offsetWidth; ui.ring.classList.add('beat'); }
+        last = s;
+        if (s <= 0) { clearInterval(timer); timer = 0; ui.ring.hidden = true; done(); }
+      };
+      tick(); timer = setInterval(tick, 200);
     }
     function reveal() {
       if (!game || game.shown || game.busy) return;
@@ -398,15 +428,64 @@
         ui.maze.open(game.gate); ui.dg.open();
         ui.next.hidden = false;
         if (game.info) autoOut();
+        var boss = !!game.fact.boss;
+        if (boss) { ui.dg.beatBoss(); banner('Boss Beaten!', 'level'); }
+        // This room's gem (the boss drops three). Collected when the class walks through the door.
+        if (LT && !game.paid[game.gate]) ui.dg.gem(LT.color(game.gate), boss ? 3 : 1);
+        var sur = runSurprise();
         sendState();
-        ui.next.querySelector('span').textContent = game.gate + 1 >= ui.maze.gates ? 'Go to the Treasure' : 'Go Through the Door';
-        say('reveal', 'cheer', 1600);
+        ui.next.querySelector('span').textContent = game.skip ? 'Take the Shortcut' : game.gate + 1 >= ui.maze.gates ? 'Go to the Treasure' : 'Go Through the Door';
+        if (!sur && !boss) say('reveal', 'cheer', 1600);
         sound('chime');
+        // Kevin (2026-12-09): 5 seconds, then the class travels to the next door by itself.
+        if (game) countdown(5, sur ? 900 : 0, game.gate + 1 >= ui.maze.gates ? 'Treasure In' : 'Next Door', nextGate);
       }, 900);
+    }
+    // A surprise behind this door (once per room): Rescue Key, Secret Shortcut or Gem Pile.
+    function runSurprise() {
+      var kind = game.plan && game.plan[game.gate];
+      if (!kind || game.used[game.gate] || !game) return '';
+      game.used[game.gate] = true;
+      if (kind === 'key') {
+        var back = set.who !== 'none' ? game.out.pop() : null;
+        if (set.who === 'none' && game.gone > 0) { game.gone--; back = ''; }
+        if (back == null && set.who !== 'none') {
+          ui.dg.surprise('key'); banner('Magic Totems!', 'surprise');
+          game.names.forEach(function (k) { if (game.out.indexOf(k) < 0) game.tot[k] = (game.tot[k] || 0) + 1; });
+          say('Nobody is out, so everyone gets a Magic Totem!', 'party', 2600);
+          paintPlayers(); sendState(); return kind;
+        }
+        if (back == null) kind = 'gems';
+        else {
+          ui.dg.surprise('key'); banner('Rescue Key!', 'surprise');
+          say(back ? nameOf(back) + ' is back in!' : 'One player is back in!', 'cheer', 2400);
+          paintPlayers(); paintTop(); return kind;
+        }
+      }
+      if (kind === 'shortcut') {
+        game.skip = true; ui.dg.surprise('shortcut'); banner('Secret Shortcut!', 'surprise');
+        say('A shortcut! We skip the next gate!', 'cheer', 2400); return kind;
+      }
+      ui.dg.surprise('gems'); banner('Gem Pile! +2', 'surprise');
+      award(2, false); say('A pile of gems! +2 for everyone still in!', 'party', 2400);
+      return kind;
+    }
+    // Gems go to everyone still in; on student devices, only to players who got it right.
+    function award(n, mustBeRight) {
+      game.bag += n;
+      if (set.who !== 'none') game.names.forEach(function (k) {
+        if (game.out.indexOf(k) >= 0) return;
+        if (mustBeRight && game.info && game.ans[k] !== game.fact.a) return;
+        game.gems[k] = (game.gems[k] || 0) + n;
+      });
+      ui.newGems = true; paintPlayers(); paintTop(); sendState();
     }
     function nextGate() {
       if (!game || game.busy || !game.shown) return;
+      clearInterval(timer); timer = 0; ui.ring.hidden = true;
       if (game.outThis === 0 && !game.heard) { game.streak++; game.best = Math.max(game.best, game.streak); } else game.streak = 0;
+      if (LT && !game.paid[game.gate]) { game.paid[game.gate] = true; ui.dg.take(); sound('coin'); award(game.fact && game.fact.boss ? 3 : 1, true); }
+      if (game.skip) { game.skip = false; game.gate++; ui.maze.open(game.gate); game.paid[game.gate] = true; }
       game.gate++; game.busy = true; ui.next.hidden = true; paintTop();
       sound('whoosh');
       // The mini-map and the dungeon walk together; the next problem waits for both.
@@ -420,14 +499,14 @@
       }
       ui.q.textContent = '?'; ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
       ui.maze.walkTo(game.gate, both);
-      ui.dg.walk(game.gate, final, both);
+      ui.dg.walk(game.gate, final ? 'final' : game.gate === ui.maze.gates - 1 ? 'boss' : false, both);
     }
     // Talking: the mascot slides back to the gate before, and that gate locks again.
     function slideBack(auto) {
       if (!silent()) return;
       if (!game || game.busy || !ui.maze) return;
       if (auto && game.heard) return;          // the Shh Meter moves him back at most once per gate
-      game.heard = true; game.streak = 0;
+      game.heard = true; game.streak = 0; game.skip = false;
       stage.classList.add('sm-loud'); setTimeout(function () { stage.classList.remove('sm-loud'); }, 1400);
       if (game.gate === 0) { banner('Too Loud!', 'loud'); say('Shh! Let’s try that again.', 'think', 1800); paintTop(); return; }
       clearInterval(timer); timer = 0;
@@ -437,7 +516,7 @@
       var left2 = 2;
       function both() { if (--left2 || !game) return; game.busy = false; problem(); }
       ui.maze.walkTo(game.gate, both);
-      ui.dg.back(game.gate, both);
+      ui.dg.back(game.gate, game.gate === ui.maze.gates - 1 ? 'boss' : false, both);
     }
     // Student devices: everyone still in who answered wrong, or not at all, is out. If nobody got it right,
     // everyone stays in (so a hard problem never ends the game for the whole class).
@@ -446,9 +525,12 @@
       var wrong = inNow.filter(function (k) { return game.ans[k] !== game.fact.a; });
       if (!wrong.length) { say('Everyone got it! Amazing!', 'cheer', 1800); return; }
       if (wrong.length === inNow.length) { say('Tricky one! Everyone stays in.', 'think', 2000); return; }
+      var saved = wrong.filter(useTotem);
+      wrong = wrong.filter(function (k) { return saved.indexOf(k) < 0; });
       wrong.forEach(function (k) { game.out.push(k); });
-      game.outThis += wrong.length; sound('pop');
-      say(wrong.length === 1 ? nameOf(wrong[0]) + ' is out.' : wrong.length + ' players are out.', 'point', 1800);
+      game.outThis += wrong.length; if (wrong.length) sound('pop');
+      if (!wrong.length) say(saved.length === 1 ? 'A Magic Totem saved ' + nameOf(saved[0]) + '!' : saved.length + ' Magic Totems saved players!', 'cheer', 2000);
+      else say((wrong.length === 1 ? nameOf(wrong[0]) + ' is out.' : wrong.length + ' players are out.') + (saved.length ? ' ' + saved.length + ' saved by a totem!' : ''), 'point', 2000);
       paintPlayers(); paintTop(); checkEnd();
     }
     function putOut(btn, n) {
@@ -471,22 +553,26 @@
       }
       var LB = window.Lobby;
       ui.players.append(
-        h('p', { class: 'sm-tip', text: 'Tap a card to put a player out. Tap again to bring them back.' }),
+        h('p', { class: 'sm-tip', text: set.totems > 0 ? 'Tap a card to put a player out. A Magic Totem saves them first. Tap an out card to bring them back.' : 'Tap a card to put a player out. Tap again to bring them back.' }),
         h('div', { class: 'sm-cards' + (game.names.length > 16 ? ' many' : '') }, game.names.map(function (n, i) {
           var out = game.out.indexOf(n) >= 0, av = LB && LB.avatar ? LB.avatar(avOf(n, i)) : null, got = game.info && !game.shown && !out && (n in game.ans);
           var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : '') + (got ? ' got' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
             av ? h('img', { src: '/assets/animals/' + av.k + '.webp', alt: '', draggable: 'false' }) : null,
             h('span', { class: 'sm-card-name', text: nameOf(n) }),
+            LT ? h('span', { class: 'sm-card-gems' + (ui.newGems && !out ? ' up' : ''), 'aria-label': gemsOf(n) + ' gems', html: LT.gem(LT.color(i)) + '<b>' + gemsOf(n) + '</b>' }) : null,
+            LT && (set.totems > 0 || totOf(n)) ? h('span', { class: 'sm-card-tot' + (totOf(n) ? '' : ' none') + (ui.saveFx === n ? ' used' : ''), 'aria-label': totOf(n) + ' magic totems', html: LT.totem() + '<b>' + totOf(n) + '</b>' }) : null,
             game.info ? h('i', { class: 'sm-got', 'aria-hidden': 'true', text: '✓' }) : null,
             h('i', { class: 'sm-out-stamp', text: 'Out' }));
           b.onclick = function () {
             var at = game.out.indexOf(n);
             if (at >= 0) { game.out.splice(at, 1); game.outThis = Math.max(0, game.outThis - 1); sound('tap'); paintPlayers(); paintTop(); sendState(); return; }
+            if (useTotem(n)) { say('Magic Totem! ' + nameOf(n) + ' is saved!', 'cheer', 1800); ui.saveFx = n; paintPlayers(); sendState(); return; }
             game.out.push(n); game.outThis++; sound('pop'); say(nameOf(n) + ' is out. Shh!', 'point', 1400); sendState();
             b.classList.add('is-out', 'zap'); b.setAttribute('aria-pressed', 'true'); paintTop(); checkEnd();
           };
           return b;
         })));
+      ui.newGems = false; ui.saveFx = null;
     }
     function checkEnd() { if (left() <= 1) setTimeout(function () { finish(false); }, 450); }
 
@@ -498,24 +584,29 @@
       var winners = set.who !== 'none' ? game.names.filter(function (n) { return game.out.indexOf(n) < 0; }) : [];
       var many = left(), gates = Math.min(game.gate, ui.maze ? ui.maze.gates : 0);
       var winNames = winners.map(nameOf);
-      if (conn) { lastDone = { id: code, mode: set.mode, phase: 'done', champs: game.info ? winners : [], escaped: !!reached, out: game.out.slice(), got: [] }; conn.send('silent', lastDone); }
+      // Kevin (2026-12-09): a podium for the most gems. Out players keep the gems they collected.
+      var ranked = set.who !== 'none' ? game.names.map(function (k, i) { return { k: k, n: nameOf(k), av: LB && LB.avatar ? avOf(k, i) : null, gems: gemsOf(k), still: game.out.indexOf(k) < 0 }; })
+        .sort(function (a, b) { return b.gems - a.gems || b.still - a.still || a.n.localeCompare(b.n); }) : [];
+      if (conn) { lastDone = { id: code, mode: set.mode, phase: 'done', champs: game.info ? winners : [], escaped: !!reached, out: game.out.slice(), got: [], gems: game.gems, top: ranked.slice(0, 3).filter(function (x) { return x.gems > 0; }).map(function (x) { return x.k; }) }; conn.send('silent', lastDone); }
       var g = game; game = null;
       clear(); stage.classList.add('sm-win');
       var mascot = TT.mascot ? TT.mascot() : null;
-      var title = reached ? 'We Found the Treasure!' : many === 1 ? 'Last One Standing!' : many + ' Silent Champions!';
-      body.append(h('div', { class: 'sm-win-box' },
+      var title = reached ? 'We Found the Treasure!' : many === 1 ? 'Last One Standing!' : many + (silent() ? ' Silent Champions!' : ' Champions!');
+      var pod = LT && ranked.length && ranked[0].gems > 0 ? LT.podium(ranked) : null;
+      body.append(h('div', { class: 'sm-win-box' + (pod ? ' has-pod' : '') }, h('div', { class: 'sm-win-main' },
         h('div', { class: 'sm-win-art' }, mascot ? h('div', { class: 'sm-win-buddy' }, mascot) : null, reached ? h('div', { class: 'sm-win-chest', html: CHEST }) : null),
-        h('span', { class: 'sm-badge', html: IC.crown + '<span>' + (many === 1 ? 'Silent Champion' : 'Silent Champions') + '</span>' }),
+        h('span', { class: 'sm-badge', html: IC.crown + '<span>' + (silent() ? 'Silent ' : '') + (many === 1 ? 'Champion' : 'Champions') + '</span>' }),
         h('h2', { text: title }),
         set.who !== 'none' && winners.length ? h('div', { class: 'sm-winners' + (winners.length > 8 ? ' many' : '') }, winNames.map(function (n) { return h('span', { class: 'sm-winner', text: n }); }))
           : h('p', { class: 'sm-sub', text: many + (many === 1 ? ' player' : ' players') + ' made it without a sound.' }),
         h('div', { class: 'sm-stats' },
           h('span', null, h('b', { text: gates + ' of ' + g.gates }), ' Gates Opened'),
           h('span', null, h('b', { text: String(g.best || 0) }), ' Best Silent Streak'),
-          h('span', null, 'Reached ', h('b', { text: F.LEVELS[g.lv - 1][1] }))),
+          h('span', null, 'Reached ', h('b', { text: F.LEVELS[g.lv - 1][1] })),
+          LT ? h('span', { class: 'sm-stat-gems', html: LT.gem('#FF4D6D') }, h('b', { text: String(g.bag || 0) }), ' Class Gems') : null),
         h('div', { class: 'sm-actions' },
           h('button', { type: 'button', class: 'sm-btn main', html: IC.lips + '<span>Play Again</span>', onclick: start }),
-          h('button', { type: 'button', class: 'sm-btn ghost', html: '<span>Change Settings</span>', onclick: setup }))));
+          h('button', { type: 'button', class: 'sm-btn ghost', html: '<span>Change Settings</span>', onclick: setup }))), pod));
       if (mascot) mascot.mood('party', 4000);
       TT.celebrate(stage);
     }

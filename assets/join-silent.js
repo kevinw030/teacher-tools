@@ -26,7 +26,7 @@
     if (sent) return paint('sent' + (sent.ok ? 1 : 0), paintSent);
     paint('ask', paintAsk);
   }
-  function paint(v, fn) { var k = v + ':' + (cur && cur.id) + ':' + (cur && cur.qid); if (k === view) return; view = k; fn(); }
+  function paint(v, fn) { var k = v + ':' + (cur && cur.id) + ':' + (cur && cur.qid) + ':' + myGems() + ':' + myTot() + ':' + (wasSaved() ? 1 : 0); if (k === view) return; view = k; fn(); }
   function card(cls, kids) {
     cx.root.textContent = '';
     cx.root.className = 'join-main is-ticket is-silent';
@@ -42,7 +42,20 @@
   }
   var SHH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3-4 6-5 9-3 3-2 6-1 9 3-3 4-6 5-9 5s-6-1-9-5z"/><path d="M3 12h18"/><path d="M2 2l20 20" stroke-width="2.6"/></svg>';
   function shh(text) { var h = cx.h; if (cur && cur.mode === 'standard') return null; return h('p', { class: 'js-shh' }, h('span', { html: SHH }), h('span', { text: text || 'No talking!' })); }
-  function gateTag() { return cur && cur.gates ? cx.h('p', { class: 'join-call-n jt-tag', text: 'Gate ' + Math.min(cur.gate + 1, cur.gates) + ' of ' + cur.gates }) : null; }
+  // Kevin (2026-12-09): every room has a gem; each player sees their own total.
+  function myGems() { var g = cur && cur.gems && cx && cx.me ? cur.gems[cx.me.id] : 0; return typeof g === 'number' && g >= 0 && g < 1000 ? Math.floor(g) : 0; }
+  function myTot() { var g = cur && cur.tot && cx && cx.me ? cur.tot[cx.me.id] : 0; return typeof g === 'number' && g >= 0 && g < 100 ? Math.floor(g) : 0; }
+  function wasSaved() { return !!(cur && Array.isArray(cur.saved) && cx && cx.me && cur.saved.indexOf(cx.me.id) >= 0); }
+  var TOTEM = '<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M3 4.5 10 1l7 3.5" fill="#FFC233" stroke="#1B1740" stroke-width="1.4" stroke-linejoin="round"/><rect x="4" y="4" width="12" height="9" rx="2.2" fill="#2FD27A" stroke="#1B1740" stroke-width="1.4"/><circle cx="7.6" cy="8" r="1.3" fill="#1B1740"/><circle cx="12.4" cy="8" r="1.3" fill="#1B1740"/><rect x="4.6" y="13" width="10.8" height="8" rx="2" fill="#B07BFF" stroke="#1B1740" stroke-width="1.4"/><path d="M5.5 21h9l1.5 3.5H4z" fill="#C8742F" stroke="#1B1740" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  var GEM = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M6 2h12l5 6-11 13L1 8z" fill="#FF4D6D" stroke="#1B1740" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 8h22M9 2 7 8l5 13 5-13-2-6" fill="none" stroke="#1B1740" stroke-width="1.1" opacity=".55"/></svg>';
+  function gateTag() {
+    if (!cur || !cur.gates) return null;
+    var h = cx.h;
+    return h('div', { class: 'js-tags' },
+      h('p', { class: 'join-call-n jt-tag' + (cur.boss ? ' js-boss' : ''), text: cur.boss ? 'Boss Door!' : 'Gate ' + Math.min(cur.gate + 1, cur.gates) + ' of ' + cur.gates }),
+      h('p', { class: 'join-call-n jt-tag js-gems', html: GEM + '<b>' + myGems() + '</b>' }),
+      cur.tot && (myTot() || cur.tot[cx.me.id] === 0) ? h('p', { class: 'join-call-n jt-tag js-gems js-tot', html: TOTEM + '<b>' + myTot() + '</b>' }) : null);
+  }
 
   function paintWait() {
     var h = cx.h;
@@ -90,7 +103,14 @@
       shh('Shh… wait for the gate to open.')]);
   }
   function paintReveal() {
-    var h = cx.h, mine = sent && sent.qid === cur.qid ? sent.v : null, right = mine === cur.a;
+    var h = cx.h, mine = sent && sent.qid === cur.qid ? sent.v : null, right = mine === cur.a, saved = !right && wasSaved();
+    if (saved) {
+      card('js-reveal good js-saved', [mascot('cheer'), gateTag(),
+        h('div', { class: 'js-totem-big', html: TOTEM }),
+        h('h1', { text: 'Your Magic Totem Saved You!' }),
+        h('p', { class: 'join-lead', text: 'The answer was ' + cur.a + '. You’re still in!' })]);
+      cx.beep(660, 0.18, 'triangle', 0.07); return;
+    }
     card('js-reveal ' + (right ? 'good' : 'bad'), [mascot(right ? 'cheer' : 'think'), gateTag(),
       h('div', { class: 'js-q small' }, h('span', { text: cur.q }), h('span', { class: 'js-eq', text: '=' }), h('b', { class: 'js-right', text: String(cur.a) })),
       h('h1', { text: right ? 'You Got It!' : 'Still In!' }),
@@ -108,8 +128,11 @@
   }
   function paintDone() {
     var h = cx.h, champ = Array.isArray(cur.champs) && cur.champs.indexOf(cx.me.id) >= 0;
+    var place = Array.isArray(cur.top) ? cur.top.indexOf(cx.me.id) : -1, g = myGems();
+    if (place >= 0) champ = true;
     card('js-done', [mascot(champ ? 'cheer' : 'wave'), cx.who(),
-      h('h1', { text: champ ? 'Silent Champion!' : 'Game Over' }),
+      h('h1', { text: place >= 0 ? ['1st', '2nd', '3rd'][place] + ' Place for Gems!' : champ ? (cur.mode === 'standard' ? 'Champion!' : 'Silent Champion!') : 'Game Over' }),
+      h('div', { class: 'js-mine js-gem-total' }, h('span', { text: 'Your Gems' }), h('b', { html: GEM + g })),
       h('p', { class: 'join-lead', text: champ ? (cur.escaped ? 'You made it to the treasure!' : 'You were one of the last ones standing!') : 'Great try! Stay here for the next game.' })]);
     if (champ) { if (cx.cheer) cx.cheer(); if (TT.confetti) TT.confetti(document.body); }
   }
