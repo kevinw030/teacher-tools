@@ -105,10 +105,15 @@
   function paintReveal() {
     var h = cx.h, mine = sent && sent.qid === cur.qid ? sent.v : null, right = mine === cur.a, saved = !right && wasSaved();
     if (saved) {
-      card('js-reveal good js-saved', [mascot('cheer'), gateTag(),
+      // Kevin (2026-12-09): students must see that the answer was wrong AND that their totem saved them.
+      var left = myTot();
+      card('js-reveal js-saved', [gateTag(),
+        h('div', { class: 'js-wrong' }, h('span', { class: 'js-x', 'aria-hidden': 'true', text: '✕' }), h('span', { text: mine == null ? 'No Answer This Time' : 'Oops! That Was Wrong' })),
+        h('div', { class: 'js-q small' }, h('span', { text: cur.q }), h('span', { class: 'js-eq', text: '=' }), h('b', { class: 'js-right', text: String(cur.a) })),
         h('div', { class: 'js-totem-big', html: TOTEM }),
         h('h1', { text: 'Your Magic Totem Saved You!' }),
-        h('p', { class: 'join-lead', text: 'The answer was ' + cur.a + '. You’re still in!' })]);
+        h('p', { class: 'js-keep', text: 'You are still in. Keep playing!' }),
+        h('p', { class: 'js-left', html: TOTEM + '<span>' + (left === 0 ? 'No Magic Totems left' : left === 1 ? '1 Magic Totem left' : left + ' Magic Totems left') + '</span>' })]);
       cx.beep(660, 0.18, 'triangle', 0.07); return;
     }
     card('js-reveal ' + (right ? 'good' : 'bad'), [mascot(right ? 'cheer' : 'think'), gateTag(),

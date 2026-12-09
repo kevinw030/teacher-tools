@@ -42,6 +42,7 @@
     function useTotem(k) {
       if (!totOf(k)) return false;
       game.tot[k]--; game.saved.push(k); sound('chime');
+      ui.saveAt = ui.saveAt || {}; ui.saveAt[k] = Date.now();
       return true;
     }
     function gemsOf(k) { return game && game.gems ? game.gems[k] || 0 : 0; }
@@ -450,7 +451,7 @@
         var sur = runSurprise();
         sendState();
         ui.next.querySelector('span').textContent = game.skip ? 'Take the Shortcut' : game.gate + 1 >= ui.maze.gates ? 'Go to the Treasure' : 'Go Through the Door';
-        if (!sur && !boss) say('reveal', 'cheer', 1600);
+        if (!sur && !boss && !game.saved.length) say('reveal', 'cheer', 1600);
         sound('chime');
         // Kevin (2026-12-09): 5 seconds, then the class travels to the next door by itself.
         if (game) countdown(5, sur ? 900 : 0, game.gate + 1 >= ui.maze.gates ? 'Treasure In' : 'Next Door', nextGate);
@@ -544,7 +545,10 @@
       wrong = wrong.filter(function (k) { return saved.indexOf(k) < 0; });
       wrong.forEach(function (k) { game.out.push(k); });
       game.outThis += wrong.length; if (wrong.length) sound('pop');
-      if (!wrong.length) say(saved.length === 1 ? 'A Magic Totem saved ' + nameOf(saved[0]) + '!' : saved.length + ' Magic Totems saved players!', 'cheer', 2000);
+      // Kevin (2026-12-09): make a save impossible to miss, on the board and on the student's screen.
+      ui.fresh = saved;
+      if (saved.length) banner(saved.length === 1 ? 'Magic Totem Saved ' + nameOf(saved[0]) + '!' : saved.length + ' Magic Totems Used!', 'totem');
+      if (!wrong.length) say(saved.length === 1 ? nameOf(saved[0]) + ' was wrong, but a Magic Totem saved them!' : saved.length + ' players were wrong, but Magic Totems saved them!', 'cheer', 2600);
       else say((wrong.length === 1 ? nameOf(wrong[0]) + ' is out.' : wrong.length + ' players are out.') + (saved.length ? ' ' + saved.length + ' saved by a totem!' : ''), 'point', 2000);
       paintPlayers(); paintTop(); checkEnd();
     }
@@ -571,23 +575,27 @@
         h('p', { class: 'sm-tip', text: set.totems > 0 ? 'Tap a card to put a player out. A Magic Totem saves them first. Tap an out card to bring them back.' : 'Tap a card to put a player out. Tap again to bring them back.' }),
         h('div', { class: 'sm-cards' + (game.names.length > 16 ? ' many' : '') }, game.names.map(function (n, i) {
           var out = game.out.indexOf(n) >= 0, av = LB && LB.avatar ? LB.avatar(avOf(n, i)) : null, got = game.info && !game.shown && !out && (n in game.ans);
-          var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : '') + (got ? ' got' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
+          var wasSaved = !out && game.saved && game.saved.indexOf(n) >= 0;
+          var b = h('button', { type: 'button', class: 'sm-card-p' + (out ? ' is-out' : '') + (got ? ' got' : '') + (wasSaved ? ' saved' : '') + (ui.saveFx === n || (ui.fresh && ui.fresh.indexOf(n) >= 0) ? ' just' : ''), style: av ? '--c:' + av.c : null, 'aria-pressed': out ? 'true' : 'false' },
             av ? h('img', { src: '/assets/animals/' + av.k + '.webp', alt: '', draggable: 'false' }) : null,
             h('span', { class: 'sm-card-name', text: nameOf(n) }),
             LT ? h('span', { class: 'sm-card-gems' + (ui.newGems && !out ? ' up' : ''), 'aria-label': gemsOf(n) + ' gems', html: LT.gem(LT.color(i)) + '<b>' + gemsOf(n) + '</b>' }) : null,
             LT && (set.totems > 0 || totOf(n)) ? h('span', { class: 'sm-card-tot' + (totOf(n) ? '' : ' none') + (ui.saveFx === n ? ' used' : ''), 'aria-label': totOf(n) + ' magic totems', html: LT.totem() + '<b>' + totOf(n) + '</b>' }) : null,
             game.info ? h('i', { class: 'sm-got', 'aria-hidden': 'true', text: '✓' }) : null,
+            wasSaved && LT ? h('i', { class: 'sm-saved-stamp', html: LT.totem() + '<span>Saved!</span>' }) : null,
             h('i', { class: 'sm-out-stamp', text: 'Out' }));
           b.onclick = function () {
             var at = game.out.indexOf(n);
             if (at >= 0) { game.out.splice(at, 1); game.outThis = Math.max(0, game.outThis - 1); sound('tap'); paintPlayers(); paintTop(); sendState(); return; }
-            if (useTotem(n)) { say('Magic Totem! ' + nameOf(n) + ' is saved!', 'cheer', 1800); ui.saveFx = n; paintPlayers(); sendState(); return; }
+            // A second tap right after a save does nothing, so one tap never turns into an out by accident.
+            if (ui.saveAt && Date.now() - (ui.saveAt[n] || 0) < 2000) return;
+            if (useTotem(n)) { banner('Magic Totem Saved ' + nameOf(n) + '!', 'totem'); say(nameOf(n) + ' used a Magic Totem and stays in!', 'cheer', 2200); ui.saveFx = n; paintPlayers(); sendState(); return; }
             game.out.push(n); game.outThis++; sound('pop'); say(nameOf(n) + ' is out. Shh!', 'point', 1400); sendState();
             b.classList.add('is-out', 'zap'); b.setAttribute('aria-pressed', 'true'); paintTop(); checkEnd();
           };
           return b;
         })));
-      ui.newGems = false; ui.saveFx = null;
+      ui.newGems = false; ui.saveFx = null; ui.fresh = null;
     }
     function checkEnd() { if (left() <= 1) setTimeout(function () { finish(false); }, 450); }
 

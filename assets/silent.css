@@ -463,3 +463,12 @@
 .sm-row .sm-sens { margin: 0; }
 @media (max-width: 1100px) { .sm-row { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-width: 860px) { .sm-setup .sm-setup-grid { grid-template-columns: 1fr; } .sm-setup .sm-hero { position: static; } }
+/* Magic Totem saves on the board (2026-12-09) */
+.sm-banner.totem { background: #B07BFF; color: #fff; }
+.sm-card-p.saved { border-color: #6B3FE0; box-shadow: 0 0 0 3px #B07BFF, 0 3px 0 #1B1740; }
+.sm-saved-stamp { position: absolute; left: 50%; top: 44%; translate: -50% -50%; rotate: -10deg; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 5px; border-radius: 10px;
+  background: #6B3FE0; color: #fff; border: 3px solid #1B1740; font-style: normal; font-family: var(--display); font-weight: 900; font-size: 18px; white-space: nowrap; pointer-events: none; }
+.sm-saved-stamp .lt-totem { width: 15px; height: 20px; }
+.sm-card-p.just .sm-saved-stamp { animation: lt-stamp .7s cubic-bezier(.3, 1.5, .5, 1); }
+.sm-card-p.just { animation: sm-shake .12s linear 3; }
+@keyframes lt-stamp { from { scale: 2.4; opacity: 0; } }

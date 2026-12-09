@@ -32,3 +32,13 @@
 .js-totem-big { width: 90px; margin: 0 auto; animation: js-totem 1s ease-in-out infinite alternate; }
 .js-totem-big svg { width: 100%; display: block; }
 @keyframes js-totem { to { transform: translateY(-8px) rotate(4deg); } }
+/* Magic Totem save (Kevin, 2026-12-09: make it clear the answer was wrong and the totem saved them) */
+.js-saved { background: linear-gradient(180deg, #F4EEFF, #FFFFFF); }
+.js-wrong { display: inline-flex; align-items: center; gap: 10px; align-self: center; padding: 8px 18px; border-radius: 99px; background: #FFE3E6; border: 3px solid #E5243B; color: #B5162A; font: 900 22px/1.1 var(--display); }
+.js-x { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #E5243B; color: #fff; font-size: 18px; }
+.js-saved .js-totem-big { width: 110px; animation: js-totem-in .9s cubic-bezier(.3, 1.5, .5, 1) both, js-totem 1s ease-in-out .9s infinite alternate; filter: drop-shadow(0 0 18px rgba(176, 123, 255, .8)); }
+@keyframes js-totem-in { 0% { opacity: 0; transform: scale(.2) rotate(-25deg); } 70% { transform: scale(1.25) rotate(6deg); } 100% { opacity: 1; transform: scale(1); } }
+.js-saved h1 { color: #6B3FE0; }
+.js-keep { margin: 0; font: 900 24px/1.2 var(--display); color: #0FA974; }
+.js-left { display: inline-flex; align-items: center; gap: 8px; align-self: center; margin: 0; padding: 6px 16px; border-radius: 99px; background: #fff; border: 2px solid #1B1740; font-weight: 800; color: #1B1740; }
+.js-left svg { width: 18px; height: 24px; }
