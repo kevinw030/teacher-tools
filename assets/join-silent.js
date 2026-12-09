@@ -41,14 +41,14 @@
     return m ? cx.h('div', { class: 'join-mascot small', 'aria-hidden': 'true' }, m) : null;
   }
   var SHH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3-4 6-5 9-3 3-2 6-1 9 3-3 4-6 5-9 5s-6-1-9-5z"/><path d="M3 12h18"/><path d="M2 2l20 20" stroke-width="2.6"/></svg>';
-  function shh(text) { var h = cx.h; return h('p', { class: 'js-shh' }, h('span', { html: SHH }), h('span', { text: text || 'No talking!' })); }
+  function shh(text) { var h = cx.h; if (cur && cur.mode === 'standard') return null; return h('p', { class: 'js-shh' }, h('span', { html: SHH }), h('span', { text: text || 'No talking!' })); }
   function gateTag() { return cur && cur.gates ? cx.h('p', { class: 'join-call-n jt-tag', text: 'Gate ' + Math.min(cur.gate + 1, cur.gates) + ' of ' + cur.gates }) : null; }
 
   function paintWait() {
     var h = cx.h;
     card('js-wait', [mascot('think'), cx.who(),
       h('h1', { text: 'You’re In!' }),
-      h('p', { class: 'join-lead', text: 'Silent Math Labyrinth' }),
+      h('p', { class: 'join-lead', text: cur.mode === 'standard' ? 'Math Labyrinth' : 'Silent Math Labyrinth' }),
       shh('Remember: no talking!'),
       h('div', { class: 'join-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
       h('p', { class: 'join-help', text: 'Wait for your teacher to start.' })]);
@@ -94,7 +94,7 @@
     card('js-reveal ' + (right ? 'good' : 'bad'), [mascot(right ? 'cheer' : 'think'), gateTag(),
       h('div', { class: 'js-q small' }, h('span', { text: cur.q }), h('span', { class: 'js-eq', text: '=' }), h('b', { class: 'js-right', text: String(cur.a) })),
       h('h1', { text: right ? 'You Got It!' : 'Still In!' }),
-      h('p', { class: 'join-lead', text: right ? 'The gate is open. Stay silent!' : 'Your teacher is checking.' }),
+      h('p', { class: 'join-lead', text: right ? (cur.mode === 'standard' ? 'The gate is open!' : 'The gate is open. Stay silent!') : 'Your teacher is checking.' }),
       shh()]);
     if (right) cx.beep(784, 0.18, 'triangle', 0.07);
   }
@@ -104,7 +104,7 @@
       h('div', { class: 'js-out-stamp', text: 'Out' }),
       h('h1', { text: 'You’re Out This Time' }),
       cur && cur.a != null && cur.phase === 'reveal' ? h('p', { class: 'join-lead', text: 'The answer was ' + cur.a + '.' }) : null,
-      h('p', { class: 'join-lead', text: 'Stay silent and cheer on your class with a thumbs up!' })]);
+      h('p', { class: 'join-lead', text: cur.mode === 'standard' ? 'Cheer on your class!' : 'Stay silent and cheer on your class with a thumbs up!' })]);
   }
   function paintDone() {
     var h = cx.h, champ = Array.isArray(cur.champs) && cur.champs.indexOf(cx.me.id) >= 0;

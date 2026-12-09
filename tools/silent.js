@@ -27,7 +27,13 @@
   function sound(n) { if (TT.fx && TT.fx.sound) TT.fx.sound(n); }
 
   function mount(el) {
-    var set = Object.assign({ op: 'mul', lv: 2, think: 10, climb: true, gates: 12, who: 'class', typed: '', meter: true, sens: 'mid' }, TT.load(KEY, {}) || {});
+    var set = Object.assign({ op: 'mul', lv: 2, think: 10, climb: true, gates: 12, who: 'class', typed: '', meter: true, sens: 'mid', mode: 'silent' }, TT.load(KEY, {}) || {});
+    // Mic sensitivity 1 (only loud talking) to 10 (even whispers). Older saves used three words.
+    if (!(set.sensN >= 1 && set.sensN <= 10)) set.sensN = { low: 3, mid: 5, high: 8 }[set.sens] || 5;
+    // Kevin (2026-12-09): Standard Mode is the same game with no sound bar and nothing moving back for noise.
+    function silent() { return set.mode !== 'standard'; }
+    function meterOn() { return silent() && set.meter; }
+    function limit() { return -18 - set.sensN * 3; }
     if (!F || !F.okOp(set.op)) set.op = 'mul';
     function keep() { TT.save(KEY, set); }
     var stage = h('div', { class: 'ar-stage sm-stage' }, h('div', { class: 'ar-scene', 'aria-hidden': 'true' }, h('i', { class: 'a' }), h('i', { class: 'b' }), h('i', { class: 'c' })));
@@ -71,7 +77,7 @@
     function sendState() {
       if (!conn) return;
       if (!game && lastDone) { conn.send('silent', lastDone); return; }
-      var m = { id: code, phase: 'wait', out: [], got: [] };
+      var m = { id: code, phase: 'wait', out: [], got: [], mode: set.mode };
       if (game && game.done) { m.phase = 'done'; m.champs = game.champs || []; m.escaped = !!game.escaped; m.out = game.out.slice(); }
       else if (game && game.playing && game.fact) {
         m.phase = game.shown ? 'reveal' : 'q'; m.qid = game.qid; m.q = game.fact.q; m.out = game.out.slice();
@@ -125,11 +131,13 @@
       body.append(
         h('div', { class: 'sm-setup-grid' },
           h('div', { class: 'sm-hero' },
-            h('span', { class: 'sm-badge', html: IC.lips + '<span>A Silent Game</span>' }),
-            h('h2', { text: 'Silent Math Labyrinth' }),
-            h('p', { text: 'Every gate in the maze is a math problem. Answer without a sound to open it. Talk, and you’re out. Reach the treasure to win!' }),
+            h('span', { class: 'sm-badge', html: (silent() ? IC.lips : IC.hand) + '<span>' + (silent() ? 'A Silent Game' : 'A Math Game') + '</span>' }),
+            h('h2', { text: silent() ? 'Silent Math Labyrinth' : 'Math Labyrinth' }),
+            h('p', { text: silent() ? 'Every gate in the maze is a math problem. Answer without a sound to open it. Talk, and you’re out. Reach the treasure to win!' : 'Every gate in the maze is a math problem. Get it right to open the gate. Reach the treasure to win!' }),
             rulesRow(false)),
           h('div', { class: 'sm-card' },
+            h('h3', { text: 'Game Mode' }),
+            pills([['silent', 'Silent Mode', 'No talking. Noise moves you back.'], ['standard', 'Standard Mode', 'No sound bar. Talking is okay.']], set.mode, function (v) { set.mode = v; keep(); setup(); }),
             h('h3', { text: 'Players' }),
             pills([['class', 'Class List'], ['typed', 'Type Names']].concat(canLive() ? [['devices', 'Student Devices', 'Join with a class code']] : []).concat([['none', 'No Names']]), set.who, function (v) { set.who = v; keep(); setup(); }),
             who,
@@ -143,12 +151,25 @@
             pills([[1, 'On', 'Harder deeper in the maze'], [0, 'Off', 'Stay at this level']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }),
             h('h3', { text: 'Think Time' }),
             pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); }),
-            h('h3', { text: 'Shh Meter' }),
-            pills([[0, 'Off'], [1, 'On', 'Uses the microphone']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); }),
-            set.meter ? pills(SENS, set.sens, function (v) { set.sens = v; keep(); setup(); }) : null,
+            silent() ? h('h3', { text: 'Shh Meter' }) : null,
+            silent() ? pills([[0, 'Off', 'Use the We Heard Talking button'], [1, 'On', 'Uses the microphone']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); }) : null,
+            meterOn() ? h('h3', { text: 'Mic Sensitivity' }) : null,
+            meterOn() ? sensRow() : null,
             h('button', { type: 'button', class: 'sm-go', onclick: start, html: IC.lips + '<span>Enter the Labyrinth</span>' }))));
     }
+    // Mic sensitivity: a 1 to 10 slider (here and on the sound bar during the game).
+    function sensWord(n) { return n <= 3 ? 'Only Loud Talking' : n <= 7 ? 'Normal Talking' : 'Even Whispers'; }
+    function sensRow() {
+      var out = h('b', { class: 'sm-sens-n', text: String(set.sensN) }), word = h('span', { class: 'sm-sens-word', text: sensWord(set.sensN) });
+      var r = h('input', { type: 'range', min: '1', max: '10', step: '1', value: String(set.sensN), class: 'sm-sens-range', 'aria-label': 'Mic sensitivity, 1 to 10' });
+      r.oninput = function () { set.sensN = +r.value; out.textContent = r.value; word.textContent = sensWord(set.sensN); keep(); };
+      return h('div', { class: 'sm-sens' }, h('span', { class: 'sm-sens-end', text: 'Less' }), r, h('span', { class: 'sm-sens-end', text: 'More' }), out, word);
+    }
     function rulesRow(big) {
+      if (!silent()) return h('ol', { class: 'sm-rules' + (big ? ' big' : '') },
+        h('li', { class: 'r1' }, h('span', { class: 'sm-rule-ic', html: IC.eye }), h('b', { text: 'Read the Problem' })),
+        h('li', { class: 'r2' }, h('span', { class: 'sm-rule-ic', html: IC.hand }), h('b', { text: 'Show Your Answer' })),
+        h('li', { class: 'r3' }, h('span', { class: 'sm-rule-ic', html: IC.crown }), h('b', { text: 'Open the Gate' })));
       return h('ol', { class: 'sm-rules' + (big ? ' big' : '') },
         h('li', { class: 'r1' }, h('span', { class: 'sm-rule-ic', html: IC.lips }), h('b', { text: 'No Talking' })),
         h('li', { class: 'r2' }, h('span', { class: 'sm-rule-ic', html: IC.ear }), h('b', { text: 'No Sounds' })),
@@ -219,13 +240,13 @@
       game = { names: names, info: info, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false, qid: 0, ans: {} };
       game.pets = TT.shuffle(Array.from({ length: 50 }, function (x, i) { return i; }));
       if (game.count < (info ? 1 : 2)) { setup(); return; }
-      if (set.meter) startMeter();
+      if (meterOn()) startMeter();
       clear(); stage.classList.add('sm-intro');
       var mascot = TT.mascot ? TT.mascot() : null;
       var count = h('div', { class: 'sm-count-big', 'aria-live': 'polite' });
       body.append(h('div', { class: 'sm-intro-box' },
         mascot ? h('div', { class: 'sm-intro-buddy' }, mascot) : null,
-        h('h2', { text: 'The Silent Rules' }),
+        h('h2', { text: silent() ? 'The Silent Rules' : 'How to Play' }),
         rulesRow(true),
         count,
         h('button', { type: 'button', class: 'sm-go', html: IC.lips + '<span>We’re Ready</span>', onclick: function () {
@@ -253,10 +274,17 @@
       streak: ['Silent streak! Amazing!', 'Not a peep! Wow!', 'Super silent class!'],
       back: ['Too loud! Back we go!', 'I heard talking! Back one gate.', 'Shh! The maze heard us!']
     };
+    var LINES_STD = {
+      think: ['Think it through!', 'You’ve got this!', 'Check your work!', 'Brains on!', 'Take your time…'],
+      show: ['Show me your answer!', 'Fingers or whiteboards up!', 'Answers up!'],
+      out: ['Oops, that’s an out!', 'Out this time!', 'Good try!'],
+      streak: ['Gate streak! Amazing!', 'Nobody out! Wow!', 'Super math class!']
+    };
     function any(a) { return a[Math.floor(Math.random() * a.length)]; }
     function say(kind, mood, ms) {
       if (!ui.bubble) return;
-      ui.bubble.textContent = LINES[kind] ? any(LINES[kind]) : kind;
+      var L = !silent() && LINES_STD[kind] ? LINES_STD[kind] : LINES[kind];
+      ui.bubble.textContent = L ? any(L) : kind;
       ui.bubble.classList.remove('in'); void ui.bubble.offsetWidth; ui.bubble.classList.add('in');
       if (ui.mascot && mood) ui.mascot.mood(mood, ms);
     }
@@ -272,10 +300,12 @@
       clear(); stage.classList.add('sm-play');
       var G = +set.gates || 12;
       game.playing = true; game.gates = G; game.gate = 0; game.lv = set.lv; game.streak = 0; game.best = 0; game.outThis = 0; game.sudden = false; game.busy = true;
-      ui.maze = TT.silentMaze({ gates: G });
+      // Kevin (2026-12-09): the class travels through a dungeon, one room per gate; the maze is the mini-map.
+      ui.maze = TT.silentMaze({ gates: G, mini: true });
+      ui.dg = TT.silentDungeon(); ui.dg.room(0, false); ui.dg.map.append(ui.maze.el);
       ui.mascot = TT.mascot ? TT.mascot() : null;
       ui.bubble = h('div', { class: 'sm-bubble', 'aria-live': 'polite' });
-      if (ui.mascot) ui.maze.token.append(ui.bubble, ui.mascot);
+      if (ui.mascot) ui.dg.hero.append(ui.bubble, ui.mascot);
       ui.gateN = h('b'); ui.streak = h('b'); ui.lvl = h('b');
       ui.standFill = h('span', { class: 'sm-stand-fill' }); ui.standText = h('span', { class: 'sm-stand-text' });
       ui.q = h('div', { class: 'sm-q' }); ui.a = h('div', { class: 'sm-a', 'aria-live': 'polite' });
@@ -284,30 +314,37 @@
       ui.hear = h('div', { class: 'sm-hear', html: IC.ear + '<span>I Hear Talking!</span>', hidden: true });
       ui.bar = h('span', { class: 'sm-meter-fill' });
       ui.reveal = h('button', { type: 'button', class: 'sm-btn main', html: IC.eye + '<span>Reveal Answer</span>', onclick: reveal });
-      ui.next = h('button', { type: 'button', class: 'sm-btn go', html: '<span>Walk to the Next Gate</span>' + IC.next, onclick: nextGate });
+      ui.next = h('button', { type: 'button', class: 'sm-btn go', html: '<span>Go Through the Door</span>' + IC.next, onclick: nextGate });
       ui.players = h('div', { class: 'sm-players' });
-      ui.card = h('div', { class: 'sm-problem' }, ui.ring, h('div', { class: 'sm-eq' }, ui.q, h('span', { class: 'sm-eqs', text: '=' }), ui.a), h('div', { class: 'sm-actions' }, ui.reveal, ui.next));
-      ui.mazeBox = h('div', { class: 'sm-maze' }, ui.maze.el, ui.hear);
+      ui.card = h('div', { class: 'sm-eq' }, ui.q, h('span', { class: 'sm-eqs', text: '=' }), ui.a);
+      ui.dg.plaque.append(ui.card);
+      ui.dg.el.append(ui.ring, ui.hear);
+      ui.mazeBox = ui.dg.el;
+      var actions = h('div', { class: 'sm-actions sm-dg-actions' }, ui.reveal, ui.next);
       body.append(
         h('div', { class: 'sm-top' },
           h('div', { class: 'sm-chip' }, h('span', { text: 'Gate' }), ui.gateN),
           h('div', { class: 'sm-chip lv' }, h('span', { text: 'Level' }), ui.lvl),
-          h('div', { class: 'sm-chip streak' }, h('span', { text: 'Silent Streak' }), ui.streak),
+          h('div', { class: 'sm-chip streak' }, h('span', { text: silent() ? 'Silent Streak' : 'Streak' }), ui.streak),
           h('div', { class: 'sm-top-end' },
-            h('button', { type: 'button', class: 'sm-btn small loud', html: IC.ear + '<span>We Heard Talking</span>', onclick: function () { slideBack(); } }),
+            silent() ? h('button', { type: 'button', class: 'sm-btn small loud', html: IC.ear + '<span>We Heard Talking</span>', onclick: function () { slideBack(); } }) : null,
             h('button', { type: 'button', class: 'sm-btn small', html: IC.crown + '<span>End and Crown Winners</span>', onclick: function () { finish(false); } }),
             h('button', { type: 'button', class: 'sm-btn small ghost', html: '<span>New Game</span>', onclick: setup }))),
         h('div', { class: 'sm-main' },
-          h('div', { class: 'sm-left' }, ui.card,
-            set.meter ? h('div', { class: 'sm-meter' }, h('span', { class: 'sm-meter-ic', html: IC.mic }), h('span', { class: 'sm-meter-label', text: 'Shh Meter' }),
-              h('span', { class: 'sm-meter-track' }, ui.bar, h('i', { class: 'sm-meter-line' })), ui.meterMsg = h('span', { class: 'sm-meter-msg', text: 'Allow the microphone' })) : null,
-            ui.mazeBox),
+          h('div', { class: 'sm-left' }, ui.dg.el, actions,
+            meterOn() ? h('div', { class: 'sm-meter' }, h('span', { class: 'sm-meter-ic', html: IC.mic }), h('span', { class: 'sm-meter-label', text: 'Shh Meter' }),
+              h('span', { class: 'sm-meter-track' }, ui.bar, h('i', { class: 'sm-meter-line' })), ui.meterMsg = h('span', { class: 'sm-meter-msg', text: 'Allow the microphone' }),
+              h('span', { class: 'sm-meter-sens', title: 'Mic sensitivity' },
+                h('button', { type: 'button', class: 'sm-sens-btn', 'aria-label': 'Less sensitive', text: '−', onclick: function () { bumpSens(-1); } }),
+                ui.sensN = h('b', { text: String(set.sensN) }),
+                h('button', { type: 'button', class: 'sm-sens-btn', 'aria-label': 'More sensitive', text: '+', onclick: function () { bumpSens(1); } }))) : null),
           h('div', { class: 'sm-side' }, h('div', { class: 'sm-stand' }, ui.standFill, ui.standText), ui.players)));
       paintPlayers(); paintTop();
       ui.q.textContent = '?'; ui.a.textContent = '?'; ui.a.className = 'sm-a wait'; ui.reveal.hidden = true; ui.next.hidden = true; ui.ring.hidden = true;
-      say('Let’s go! Walk with me, silently.', 'wave', 1600);
+      say(silent() ? 'Let’s go! Walk with me, silently.' : 'Let’s explore the dungeon!', 'wave', 1600);
       setTimeout(function () { if (game) ui.maze.walkTo(0, function () { game.busy = false; problem(); }); }, 900);
     }
+    function bumpSens(d) { set.sensN = Math.max(1, Math.min(10, set.sensN + d)); keep(); if (ui.sensN) ui.sensN.textContent = set.sensN; }
     function paintTop() {
       ui.gateN.textContent = Math.min(game.gate + 1, ui.maze.gates) + ' of ' + ui.maze.gates;
       ui.streak.textContent = game.streak; ui.lvl.textContent = lvName();
@@ -358,11 +395,11 @@
         game.busy = false;
         ui.a.textContent = game.fact.a; ui.a.className = 'sm-a in';
         ui.card.classList.remove('burst'); void ui.card.offsetWidth; ui.card.classList.add('burst');
-        ui.maze.open(game.gate);
+        ui.maze.open(game.gate); ui.dg.open();
         ui.next.hidden = false;
         if (game.info) autoOut();
         sendState();
-        ui.next.querySelector('span').textContent = game.gate + 1 >= ui.maze.gates ? 'Walk to the Treasure' : 'Walk to the Next Gate';
+        ui.next.querySelector('span').textContent = game.gate + 1 >= ui.maze.gates ? 'Go to the Treasure' : 'Go Through the Door';
         say('reveal', 'cheer', 1600);
         sound('chime');
       }, 900);
@@ -372,14 +409,22 @@
       if (game.outThis === 0 && !game.heard) { game.streak++; game.best = Math.max(game.best, game.streak); } else game.streak = 0;
       game.gate++; game.busy = true; ui.next.hidden = true; paintTop();
       sound('whoosh');
-      ui.maze.walkTo(game.gate, function () {
-        if (!game) return;
+      // The mini-map and the dungeon walk together; the next problem waits for both.
+      var final = game.gate >= ui.maze.gates, left2 = 2;
+      function both() {
+        if (--left2 || !game) return;
         game.busy = false;
-        if (game.gate >= ui.maze.gates) finish(true); else problem();
-      });
+        if (!final) { problem(); return; }
+        ui.dg.openChest(); say('We found the treasure!', 'party', 2400); sound('coin');
+        setTimeout(function () { if (game) finish(true); }, 1600);
+      }
+      ui.q.textContent = '?'; ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
+      ui.maze.walkTo(game.gate, both);
+      ui.dg.walk(game.gate, final, both);
     }
     // Talking: the mascot slides back to the gate before, and that gate locks again.
     function slideBack(auto) {
+      if (!silent()) return;
       if (!game || game.busy || !ui.maze) return;
       if (auto && game.heard) return;          // the Shh Meter moves him back at most once per gate
       game.heard = true; game.streak = 0;
@@ -389,7 +434,10 @@
       game.gate--; ui.maze.lock(game.gate); game.busy = true;
       banner('Too Loud! Back One Gate', 'loud'); say('back', 'think', 1800);
       ui.reveal.hidden = true; ui.next.hidden = true;
-      ui.maze.walkTo(game.gate, function () { if (!game) return; game.busy = false; problem(); });
+      var left2 = 2;
+      function both() { if (--left2 || !game) return; game.busy = false; problem(); }
+      ui.maze.walkTo(game.gate, both);
+      ui.dg.back(game.gate, both);
     }
     // Student devices: everyone still in who answered wrong, or not at all, is out. If nobody got it right,
     // everyone stays in (so a hard problem never ends the game for the whole class).
@@ -450,7 +498,7 @@
       var winners = set.who !== 'none' ? game.names.filter(function (n) { return game.out.indexOf(n) < 0; }) : [];
       var many = left(), gates = Math.min(game.gate, ui.maze ? ui.maze.gates : 0);
       var winNames = winners.map(nameOf);
-      if (conn) { lastDone = { id: code, phase: 'done', champs: game.info ? winners : [], escaped: !!reached, out: game.out.slice(), got: [] }; conn.send('silent', lastDone); }
+      if (conn) { lastDone = { id: code, mode: set.mode, phase: 'done', champs: game.info ? winners : [], escaped: !!reached, out: game.out.slice(), got: [] }; conn.send('silent', lastDone); }
       var g = game; game = null;
       clear(); stage.classList.add('sm-win');
       var mascot = TT.mascot ? TT.mascot() : null;
@@ -482,12 +530,12 @@
         m.stream = st; m.ctx = new (window.AudioContext || window.webkitAudioContext)();
         m.an = m.ctx.createAnalyser(); m.an.fftSize = 2048; m.buf = new Float32Array(m.an.fftSize);
         m.ctx.createMediaStreamSource(st).connect(m.an);
-        var lim = { low: -24, mid: -32, high: -40 }[set.sens] || -32, lv = 0;
+        var lv = 0;
         (function frame() {
           if (meter !== m) return;
           m.an.getFloatTimeDomainData(m.buf);
           var sum = 0; for (var i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
-          var db = 20 * Math.log10(Math.sqrt(sum / m.buf.length) || 1e-6);
+          var db = 20 * Math.log10(Math.sqrt(sum / m.buf.length) || 1e-6), lim = limit();
           var p = Math.max(0, Math.min(1, (db + 62) / ((lim + 62) / 0.8)));
           lv += (p - lv) * 0.25;
           if (ui.meterMsg) ui.meterMsg.textContent = db > lim ? 'Too Loud!' : 'Nice and Quiet';

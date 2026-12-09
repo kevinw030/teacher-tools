@@ -88,8 +88,8 @@
       svg.append(g); return g;
     });
 
-    var token = h('div', { class: 'mz-token' });
-    var el = h('div', { class: 'mz', style: 'aspect-ratio:' + (W + 4) + ' / ' + (H + 4) }, svg, token);
+    var token = h('div', { class: 'mz-token' + (opts.mini ? ' dot' : '') });
+    var el = h('div', { class: 'mz' + (opts.mini ? ' mini' : ''), style: 'aspect-ratio:' + (W + 4) + ' / ' + (H + 4) }, svg, token);
     var pos = 0, walking = 0;
     function place(i) {
       var p = xy(i);
