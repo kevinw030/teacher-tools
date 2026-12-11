@@ -310,6 +310,8 @@
       history.replaceState(null, '', '/account');
     }
     if (/[?&]reset=1/.test(location.search)) { try { sessionStorage.setItem('tt-reset', '1'); } catch (e) {} }
+    // "Sign Up Free" on the search landing pages (/classroom-timer etc.) opens the sign-up form.
+    if (/[?&]signup=1/.test(location.search)) { TT.account.wantMode = 'signup'; history.replaceState(null, '', '/account'); }
     if (/[?&]paid=1/.test(location.search)) {
       try { sessionStorage.setItem('tt-paid', String(Date.now())); } catch (e) {}
       history.replaceState(null, '', '/account');
