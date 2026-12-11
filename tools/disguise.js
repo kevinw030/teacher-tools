@@ -71,7 +71,7 @@
   var make = TT.mascot;
   TT.mascot = function (opts) {
     var el = make(opts), g = today();
-    if (!g) return el;
+    if (!g || (opts && opts.plain)) return el;   // { plain: true } = no costume (Kevin, 2026-12-11: Labyrinth lantern mascot)
     var body = el.querySelector('.mascot-body'); if (!body) return el;
     el.setAttribute('data-dis', g.id);
     g.parts.forEach(function (p, i) {

@@ -61,7 +61,7 @@
     var el = h('div', { class: 'ax' + (opts.lit ? ' lit' : '') }, h('div', { class: 'ax-bg', html: wallSvg() }), door, t1, t2);
     if (opts.lit) { t1.classList.add('on'); t2.classList.add('on'); }
     if (opts.peek && TT.mascot) {
-      var m = TT.mascot();
+      var m = TT.mascot({ plain: true });   // Kevin: no hat or gifts on the lantern mascot
       el.append(h('div', { class: 'ax-peek' }, h('div', { class: 'ax-peek-buddy' }, m), h('div', { class: 'ax-lantern', html: lantern() }), h('i', { class: 'ax-lglow' })));
       setTimeout(function () { if (m.mood) m.mood('wave', 1600); }, 500);
     }
