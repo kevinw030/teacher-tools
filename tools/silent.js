@@ -283,20 +283,7 @@
           h('div', { class: 'sm-actions' }, go, h('button', { type: 'button', class: 'sm-btn small ghost', html: '<span>Back to Settings</span>', onclick: setup })))));
       onPeopleChange = paint; paint();
     }
-    function joinCard(c) {
-      var host = location.host.replace(/^www\./, '') || 'edsidekick.com';
-      var url = location.origin + '/join?code=' + c;
-      var qr = h('div', { class: 'bgo-qr', 'aria-hidden': 'true' });
-      function draw() { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {} }
-      if (window.qrcode) draw(); else { var sc = document.createElement('script'); sc.src = '/assets/qrcode.js?v=1'; sc.onload = draw; document.head.append(sc); }
-      function st(n, label, b, cls) { return h('li', { class: 'bgo-st' + (cls || '') }, h('span', { class: 'bgo-st-n', 'aria-hidden': 'true', text: n }), h('span', { class: 'bgo-st-body' }, h('span', { class: 'bgo-join-step', text: label }), b)); }
-      return h('section', { class: 'bgo-join' },
-        h('ol', { class: 'bgo-join-text bgo-steps' },
-          st('1', 'Open the internet and type', h('span', { class: 'bgo-join-url', text: host + '/join' })),
-          st('2', 'Type this code', h('span', { class: 'bgo-code', 'aria-label': 'Class code ' + c.split('').join(' ') }, c.split('').map(function (ch, i) { return h('span', { class: 'bgo-code-ch', style: '--i:' + i, text: ch }); }))),
-          st('3', 'Then', h('span', { class: 'bgo-st-go', text: 'Press the big pink Join button!' }), ' bgo-st-3')),
-        h('div', { class: 'bgo-qr-box' }, qr, h('div', { class: 'bgo-qr-side' }, h('span', { class: 'bgo-qr-t', text: 'Or scan with a camera' }))));
-    }
+    function joinCard(c) { return window.JoinCard(c); }
     function intro(names, info) {
       lastDone = null;
       game = { tot: {}, saved: [], gems: {}, bag: 0, paid: {}, used: {}, names: names, info: info, out: [], count: set.who !== 'none' ? names.length : (set.count || 24), gone: 0, n: 0, fact: null, shown: false, qid: 0, ans: {} };

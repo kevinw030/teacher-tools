@@ -128,12 +128,21 @@
     var letters = s.replace(/[^A-Z]/g, '').slice(0, 3), nums = s.replace(/[^0-9]/g, '').slice(0, 4);
     return letters + (letters.length === 3 || nums ? '-' : '') + nums;
   }
+  // Kevin (2026-12-11): students often type edsidekick.com/play when the game on the board uses /join.
+  // Game codes (Bingo, Exit Tickets, Fact Fluency, Silent Math Labyrinth...) are 6 letters and numbers;
+  // class codes here are 7 (ABC-1234). A 6-character code is sent straight on to /join, so either page works.
+  function gameCode(v) {
+    var s = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return s.length === 6 ? s : '';
+  }
+  function toJoin(c) { location.replace('/join?code=' + encodeURIComponent(c)); }
+  P.gameCode = gameCode;
 
   // ---------- 1. The class code ----------
-  function paintCode(msg) {
+  function paintCode(msg, back) {
     var r = screen('is-code');
     var input = h('input', { class: 'pl-code-in', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-      maxlength: 12, placeholder: 'ABC-1234', 'aria-label': 'Class code' });
+      maxlength: 12, placeholder: 'Type the Code', 'aria-label': 'Code from your teacher’s screen' });
     var err = oops(msg);
     // Kevin's class test (2026-12-07): rewriting the box on every key trapped the dash (backspace put it
     // right back) and broke typing on Chromebooks/Android keyboards mid-word. The box now keeps exactly what
@@ -146,8 +155,10 @@
     input.addEventListener('compositionend', function () { if (/^[A-Z]{3}-\d{4}$/.test(tidyCode(input.value)) && input.value.replace(/[^A-Za-z0-9]/g, '').length === 7) go(); });
     var goBtn = bigBtn('Go!', 'go', function () { go(); }, ICON.play);
     function go() {
+      var game = gameCode(input.value);
+      if (game) { goBtn.disabled = true; input.disabled = true; toJoin(game); return; }
       var code = tidyCode(input.value);
-      if (!/^[A-Z]{3}-\d{4}$/.test(code)) { err.textContent = 'Type all 7 parts of the code, like ABC-1234.'; shake(input); return; }
+      if (!/^[A-Z]{3}-\d{4}$/.test(code)) { err.textContent = 'Hmm, that code doesn’t look right. Check your teacher’s screen and try again.'; shake(input); return; }
       goBtn.disabled = true; input.disabled = true;
       loadRoster(code).then(function (ok) {
         if (ok) return;
@@ -155,8 +166,9 @@
       });
     }
     r.append(h('div', { class: 'pl-card pl-enter' },
+      back ? backBtn('Home', back) : null,
       mascot('wave'),
-      h('h1', { class: 'pl-title', text: 'Type Your Class Code' }),
+      h('h1', { class: 'pl-title', text: back ? 'Type the Game Code' : 'Type Your Code' }),
       h('p', { class: 'pl-sub', text: 'It’s on your teacher’s screen.' }),
       h('form', { class: 'pl-code-form', onsubmit: function (e) { e.preventDefault(); go(); } }, input, goBtn),
       err));
@@ -278,6 +290,8 @@
       h('div', { class: 'pl-hero-text' }, h('p', { class: 'pl-kicker', text: me['class'] }), h('h1', { class: 'pl-title', text: 'Hi, ' + me.name + '!' }),
         h('div', { class: 'pl-shelf-mini', 'aria-label': earned.length + ' badges' }, earned.slice(-5).map(function (k) { return h('span', { html: LabBadges.svg(k, true) }); }))));
     var tiles = h('div', { class: 'pl-tiles' },
+      h('button', { type: 'button', class: 'pl-tile t-code', onclick: function () { P.sound('tap'); paintCode('', paintHome); } },
+        h('span', { class: 'pl-tile-ico', html: ICON.play }), h('b', { text: 'Game Code' }), h('span', { text: 'Type the code on the board' })),
       h('button', { type: 'button', class: 'pl-tile t-buddy', onclick: function () { P.sound('tap'); paintBuddy(); } },
         h('span', { class: 'pl-tile-ico', html: ICON.brush }), h('b', { text: 'My Buddy' }), h('span', { text: 'Change how you look' })),
       h('button', { type: 'button', class: 'pl-tile t-badge', onclick: function () { P.sound('tap'); paintBadges(); } },
@@ -360,7 +374,8 @@
     var C = window.TT_ACCOUNT_CONFIG || {};
     if (!C.supabaseUrl) { screen('is-code').append(h('div', { class: 'pl-card' }, h('h1', { class: 'pl-title', text: 'Not Switched On Yet' }))); return; }
     // A class code in the link (from the QR code on the board): /play?c=KTP-4829
-    var q = new URLSearchParams(location.search).get('c');
+    var params = new URLSearchParams(location.search), q = params.get('c') || params.get('code');
+    if (q && gameCode(q)) { toJoin(gameCode(q)); return; }
     if (q) { history.replaceState(null, '', location.pathname); keep('token', null); loadRoster(tidyCode(q)); return; }
     if (recall('token')) { loadMe(); return; }
     var saved = recall('code');

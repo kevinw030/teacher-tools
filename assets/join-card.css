@@ -1,0 +1,75 @@
+/* The shared "how to join" card (assets/join-card.js) on every class-code game's teacher screen.
+   Kevin (2026-12-11): big and simple, as if every student is a 1st grader. The address always fits on one
+   line, the code is one huge unbroken row, the QR code is big. Sizes follow the card's own width (cqw). */
+.jc { container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: clamp(14px, 3.2cqw, 26px);
+  padding: clamp(16px, 4cqw, 34px); border-radius: 30px; color: #fff; text-align: left;
+  background: radial-gradient(120% 90% at 0% 0%, #2E2870 0%, #1F1B4D 60%, #191541 100%);
+  box-shadow: var(--shadow-lg, 0 24px 50px -20px rgba(20, 16, 60, .45)); font-family: var(--body); }
+.jc p { margin: 0; }
+.jc-head { display: flex; align-items: center; gap: clamp(8px, 1.8cqw, 14px); }
+.jc-n { flex: none; display: grid; place-items: center; width: clamp(30px, 6.4cqw, 50px); aspect-ratio: 1; border-radius: 50%;
+  background: #FFD15C; color: #1F1B4D; font: 900 clamp(17px, 3.8cqw, 28px)/1 var(--display); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .16); }
+.jc-lab { font: 800 clamp(16px, 3.4cqw, 26px)/1.15 var(--display); color: #FFE9A8; }
+
+/* 1. The address, next to the QR code */
+.jc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(12px, 3.4cqw, 28px); align-items: center; }
+.jc-step { display: flex; flex-direction: column; gap: clamp(8px, 1.8cqw, 14px); min-width: 0; }
+.jc-url { display: block; align-self: flex-start; width: max-content; max-width: 100%; box-sizing: border-box; min-width: 0; padding: .28em .45em .32em; border-radius: clamp(12px, 2.6cqw, 20px); background: #fff; color: #1F1B4D;
+  font: 900 clamp(22px, 5.6cqw, 64px)/1 var(--display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden;
+  box-shadow: inset 0 -5px 0 rgba(31, 27, 77, .14); }
+.jc-url-t { display: inline-block; }
+.jc-url-path { color: #E0416B; }
+.jc-scan { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.jc-scan-t { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .14);
+  font: 800 clamp(13px, 2.4cqw, 17px)/1.2 var(--display); color: #fff; white-space: nowrap; }
+.jc-scan-t svg { width: 1.15em; height: 1.15em; display: block; }
+.jc-qr { width: clamp(118px, 29cqw, 250px); aspect-ratio: 1; padding: clamp(8px, 1.6cqw, 14px); border-radius: clamp(14px, 3cqw, 24px); background: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 209, 92, .9), 0 12px 26px -10px rgba(0, 0, 0, .5); }
+.jc-qr svg { display: block; width: 100%; height: 100%; }
+.jc-qr:empty { background: rgba(255, 255, 255, .12); box-shadow: none; }
+
+/* 2. The code: one row, no gap in the middle, as big as the card allows */
+.jc-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(5px, 1.5cqw, 14px); max-width: 780px; }
+.jc-ch { display: grid; place-items: center; aspect-ratio: .86; border-radius: clamp(10px, 2.4cqw, 20px); background: #fff; color: #1F1B4D;
+  font: 900 clamp(30px, 11cqw, 96px)/1 var(--display); box-shadow: inset 0 -7px 0 rgba(31, 27, 77, .15);
+  animation: jc-in .8s var(--spring, cubic-bezier(.34, 1.56, .64, 1)) calc(var(--i) * 70ms) both; }
+@keyframes jc-in { from { transform: translateY(26px) rotate(-10deg) scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jc-ch { animation: none; } }
+
+/* 3. Press Join, and the copy-link button */
+.jc-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.jc-go { font: 900 clamp(20px, 4.6cqw, 36px)/1.1 var(--display); color: #fff; }
+.jc-copy { appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: #fff; font: 700 14px var(--body);
+  transition: background .2s, transform .3s var(--spring, ease); }
+.jc-copy:hover { background: rgba(255, 255, 255, .22); transform: translateY(-1px); }
+.jc-copy:active { transform: scale(.96); }
+.jc-copy:focus-visible { outline: 3px solid #FFD15C; outline-offset: 2px; }
+.jc-copy.ok { background: #14B884; border-color: #14B884; }
+.jc-copy svg { width: 16px; height: 16px; display: block; flex: none; }
+
+/* Wide cards (the big pre-game screen): keep the code from getting silly-big, center the rows */
+@container (min-width: 900px) {
+  .jc-ch { font-size: 84px; }
+}
+
+/* Narrow cards (phones, small windows): QR goes under the address */
+@container (max-width: 420px) {
+  .jc-top { grid-template-columns: minmax(0, 1fr); }
+  .jc-qr { width: 120px; }
+}
+
+/* Compact bar (Bingo while numbers are being called) */
+.jc.compact { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px clamp(14px, 2.4cqw, 24px); padding: 12px 16px; border-radius: 22px; }
+.jc.compact .jc-c-part { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.jc.compact .jc-lab { font-size: 15px; }
+.jc.compact .jc-url { font-size: clamp(18px, 2.4cqw, 28px); border-radius: 10px; }
+.jc.compact .jc-code { display: flex; gap: 4px; }
+.jc.compact .jc-ch { width: clamp(28px, 3.6cqw, 42px); font-size: clamp(20px, 2.8cqw, 30px); border-radius: 9px; box-shadow: inset 0 -3px 0 rgba(31, 27, 77, .15); animation: none; }
+.jc.compact .jc-c-qr { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.jc.compact .jc-qr { width: 66px; padding: 5px; border-radius: 10px; box-shadow: none; }
+.jc.compact .jc-copy { padding: 6px 10px; font-size: 12.5px; }
+
+/* Where the card sits */
+.sm-lobby-join .jc, .xt-live-join .jc { margin: 0; flex: 1; }
+.lb-host > .jc { align-self: start; }

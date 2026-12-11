@@ -140,3 +140,5 @@
   .pl-code-form { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .pl-body *, .pl-body::before, .pl-body::after { animation: none !important; transition: none !important; } }
+/* "Game Code" tile (2026-12-11): a 6-letter game code typed here goes on to /join */
+.pl-tile.t-code { grid-column: 1 / -1; background: linear-gradient(150deg, #7C6CFF, #4B3BD6); }

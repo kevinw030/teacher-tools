@@ -60,8 +60,18 @@
     paintEnter();
   }
 
+  // Labs class codes (ABC-1234: 3 letters, 4 numbers) belong to /play. If one is typed here, send it there,
+  // so students can use either address (Kevin, 2026-12-11).
+  function classCode(v) {
+    var s = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return /^[A-Z]{3}[0-9]{4}$/.test(s) ? s.slice(0, 3) + '-' + s.slice(3) : '';
+  }
+  function toPlay(c) { location.replace('/play?c=' + encodeURIComponent(c)); }
+
   // ---------- Step 1: type the code ----------
   function paintEnter(msg) {
+    var linked = classCode(new URLSearchParams(location.search).get('code'));
+    if (linked) { toPlay(linked); return; }
     root.textContent = '';
     root.className = 'join-main is-enter';
     var preset = B.cleanCode(new URLSearchParams(location.search).get('code') || (me && me.code) || '');
@@ -90,6 +100,8 @@
     });
     var form = h('form', { class: 'join-card', novalidate: true, onsubmit: function (e) {
       e.preventDefault();
+      var cls = classCode(code.value);
+      if (cls) { toPlay(cls); return; }
       var c = B.cleanCode(code.value);
       if (c.length !== 6) { err.textContent = 'The code has 6 letters and numbers. Look at your teacher’s screen.'; code.focus(); shake(form); return; }
       var n = name.value.replace(/\s+/g, ' ').trim().slice(0, 16);

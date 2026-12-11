@@ -67,24 +67,7 @@
     }
     // Only the answers are kept: the ids that stop double answers are dropped when a ticket is put away.
     function tidy(t) { if (!isLive(t)) return t; t.answers = t.answers.map(function (a) { return { v: a.v }; }); delete t.code; return t; }
-    function joinCard(code) {
-      var host = location.host.replace(/^www\./, '') || 'edsidekick.com';
-      var url = location.origin + '/join?code=' + code;
-      var qr = h('div', { class: 'bgo-qr', 'aria-hidden': 'true' });
-      function draw() { try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {} }
-      if (window.qrcode) draw(); else { var sc = document.createElement('script'); sc.src = '/assets/qrcode.js?v=1'; sc.onload = draw; document.head.append(sc); }
-      var copyBtn = h('button', { type: 'button', class: 'bgo-copy', title: 'Post this link in Google Classroom so students can click it', onclick: function () {
-        function done(ok) { copyBtn.lastChild.textContent = ok ? 'Copied! Paste It for Your Class' : url; copyBtn.classList.toggle('ok', ok); if (ok) setTimeout(function () { copyBtn.lastChild.textContent = 'Copy Join Link'; copyBtn.classList.remove('ok'); }, 2600); }
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); else done(false);
-      } }, h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>' }), h('span', { text: 'Copy Join Link' }));
-      function st(n, label, body, cls) { return h('li', { class: 'bgo-st' + (cls || '') }, h('span', { class: 'bgo-st-n', 'aria-hidden': 'true', text: n }), h('span', { class: 'bgo-st-body' }, h('span', { class: 'bgo-join-step', text: label }), body)); }
-      return h('section', { class: 'bgo-join' },
-        h('ol', { class: 'bgo-join-text bgo-steps' },
-          st('1', 'Open the internet and type', h('span', { class: 'bgo-join-url', text: host + '/join' })),
-          st('2', 'Type this code', h('span', { class: 'bgo-code', 'aria-label': 'Class code ' + code.split('').join(' ') }, code.split('').map(function (ch, i) { return h('span', { class: 'bgo-code-ch', style: '--i:' + i, text: ch }); }))),
-          st('3', 'Then', h('span', { class: 'bgo-st-go', text: 'Press the big pink Join button!' }), ' bgo-st-3')),
-        h('div', { class: 'bgo-qr-box' }, qr, h('div', { class: 'bgo-qr-side' }, h('span', { class: 'bgo-qr-t', text: 'Or scan with a camera' }), copyBtn)));
-    }
+    function joinCard(code) { return window.JoinCard(code); }
     var root = h('div', { class: 'xt' });
     el.append(root);
     function save() { TT.save('tickets', state); }

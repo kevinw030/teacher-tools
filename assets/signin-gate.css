@@ -28,10 +28,16 @@
 .sg-main:hover { border-color: var(--coral, #F2643D); box-shadow: 0 10px 22px -10px var(--coral, #F2643D); }
 .sg-btn.small { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
 
-/* Students: a plain line with the join address, not a button (they never go through the main site). */
-.sg-join-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: 15px; color: var(--muted); text-align: center; }
-.sg-url { font: 800 15px/1 var(--display); color: var(--ink); padding: 7px 12px; border-radius: 999px; letter-spacing: .01em;
-  background: color-mix(in srgb, var(--emerald, #1FA37A) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--emerald, #1FA37A) 32%, var(--line)); }
+/* Students: a short line with the join address as a clear button (Kevin, 2026-12-11). */
+.sg-join-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font-size: 16px; color: var(--muted); text-align: center; }
+.sg-url { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px 0 20px; border-radius: 999px; text-decoration: none;
+  font: 800 17px/1 var(--display); letter-spacing: .01em; color: #fff; background: linear-gradient(135deg, #22C08E 0%, #13966E 100%);
+  border: 0; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .14), 0 10px 22px -10px rgba(19, 150, 110, .8);
+  transition: transform .45s var(--spring, cubic-bezier(.34, 1.56, .64, 1)), box-shadow .2s ease; }
+.sg-url svg { width: 20px; height: 20px; flex: none; padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-sizing: content-box; }
+.sg-url:hover { color: #fff; transform: translateY(-2px); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .14), 0 14px 26px -10px rgba(19, 150, 110, .9); }
+.sg-url:active { transform: scale(.97); transition-duration: .1s; }
+.sg-url:focus-visible { outline: 3px solid var(--cobalt, #2F6BFF); outline-offset: 3px; }
 .sg-wrap > .sg-join-line { margin-top: var(--s2, 8px); }
 .sg-home { align-self: center; margin-top: var(--s1, 4px); font-weight: 700; color: var(--muted); }
 

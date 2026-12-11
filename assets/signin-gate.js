@@ -63,12 +63,17 @@
     // Students never sign in here: they go straight to edsidekick.com/join (Kevin, 2026-11-24).
     var student = h('p', { class: 'sg-join-line' },
       h('span', { text: 'Students don’t need an account. They go to ' }),
-      h('span', { class: 'sg-url', text: 'edsidekick.com/join' }));
+      joinBtn());
     view = h('main', { class: 'page sg-page', id: 'view-signin', hidden: true },
       h('div', { class: 'sg-wrap' }, teacher, student,
         h('a', { class: 'sg-home', href: '/', text: 'Back to Home' })));
     var nav = document.querySelector('.nav');
     if (nav && nav.parentNode) nav.parentNode.insertBefore(view, nav.nextSibling); else document.body.append(view);
+  }
+
+  // Kevin (2026-12-11): the student join address is a clear, clickable button (it opens the join page).
+  function joinBtn() {
+    return h('a', { class: 'sg-url', href: '/join', html: '<span>edsidekick.com/join</span>' + arrow() });
   }
 
   // name: the page that was asked for, or null to hide the gate.
@@ -104,7 +109,7 @@
           h('button', { type: 'button', class: 'sg-btn sg-plain', onclick: function () { shownFor = ''; toAccount('login'); }, text: 'Log In' }))),
       h('p', { class: 'sg-join-line' },
         h('span', { text: 'Students don’t need an account. They go to ' }),
-        h('span', { class: 'sg-url', text: 'edsidekick.com/join' })));
+        joinBtn()));
     var welcome = home.querySelector('.welcome');
     if (welcome && welcome.nextSibling) home.insertBefore(note, welcome.nextSibling); else home.prepend(note);
   }
