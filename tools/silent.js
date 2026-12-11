@@ -704,10 +704,11 @@
     return { stop: function () { endLive(); stopMeter(); clearInterval(timer); if (ui.maze) ui.maze.stop(); game = null; } };
   }
 
-  // Preview in Labs first (Kevin, 2026-12-07: "test it out ... under the labs"). Owner-only like the other tabs.
-  if (TT.labs && TT.labs.tab) TT.labs.tab({ id: 'silent', title: 'Silent Labyrinth', order: 5, mount: function (box) {
-    var holder = h('div', { class: 'sm-lab' }); box.append(holder);
-    var api = mount(holder);
-    return { hide: function () { api.stop(); holder.remove(); } };
-  } });
+  // Kevin (2026-12-11): out of Labs and onto the Games list as a Plus game (locked in assets/premium.js).
+  // The /join side (assets/join-silent.js) never needs a plan.
+  TT.games = (TT.games || []).concat([
+    { id: 'labyrinth', title: 'Silent Math Labyrinth', desc: 'Open each dungeon door with a math answer. Stay silent, collect gems and find the treasure.', color: 'violet',
+      mount: function (box) { var holder = h('div', { class: 'sm-lab' }); box.append(holder); var api = mount(holder); return { hide: function () { api.stop(); } }; },
+      icon: '<path d="M5 21V11a7 7 0 0 1 14 0v10z"/><path d="M12 4v17"/><path d="M3 21h18"/>' }
+  ]);
 })();

@@ -5,7 +5,7 @@
   var TT = window.TT, h = TT.h;
   // Class Bingo is free for now (Kevin, 2026-11-23). To make it Premium, add  bingo: 1  here, add /bingo to the
   // Premium tag selectors in premium.css, and add it to TT.PLAN_FEATURES in account.js.
-  var LOCKED_VIEWS = { seating: 1, prompts: 1, trivia: 1 };
+  var LOCKED_VIEWS = { seating: 1, prompts: 1, trivia: 1, labyrinth: 1 };
   var FREE_ROOMS = { library: 1 };
 
   var COPY = {
@@ -17,15 +17,16 @@
     classes: ['Add More Class Lists', 'Free accounts keep 2 class lists. Plus keeps as many as you teach.'],
     trivia: ['Trivia Showdown Is a Plus Game', 'A quiz-show board with categories and points for 1 to 4 teams, picked by grade. Write your own trivia questions for it too.'],
     bingoLists: ['Make Your Own Bingo Lists', 'Type or paste the words you teach, add clues, and save your lists to use again. The ready-made lists and Math Facts stay free.'],
+    labyrinth: ['Silent Math Labyrinth Is a Plus Game', 'A whole-class math adventure through a dungeon: every door is a problem, with gems, Magic Totems, a Boss Door and a Shh Meter. Students can join on their own devices with a class code.'],
     bingo: ['Class Bingo Is a Plus Game', 'Bingo cards made from your vocabulary words or math facts. Play on the board, print a class set, or let students join on their own devices with a class code.'],
     morning: ['Make Morning Meeting Your Own', 'Drag the tiles into your own order, change their size, and add extra widgets like today’s schedule, a countdown, a class poll or a sticky note. The standard page stays free.'],
     dashboard: ['Make Your Home Page Your Own', 'Make your own categories, then drag your tools and games into the order you use them. Pick a theme color for the whole site, too. It is all saved to your account.'],
-    plan: ['ED Sidekick Plus', 'Every escape room, Trivia Showdown, Seating Chart, Prompts and room for every class.']
+    plan: ['ED Sidekick Plus', 'Every escape room, Trivia Showdown, Silent Math Labyrinth, Seating Chart, Prompts and room for every class.']
   };
 
   // Used only if an older copy of account.js is still in the browser's cache.
   var FALLBACK_FEATURES = [['Unlimited Saved Board Screens'], ['Unlimited Class Lists'], ['All 4 Escape Rooms'], ['Edit the Questions in Any Room'],
-    ['Seating Chart'], ['Prompts'], ['Trivia Showdown'], ['Your Own Bingo Word Lists'], ['The Last 50 Exit Tickets'], ['Customize Your Home Page'], ['Customize Morning Meeting']];
+    ['Seating Chart'], ['Prompts'], ['Trivia Showdown'], ['Silent Math Labyrinth'], ['Your Own Bingo Word Lists'], ['The Last 50 Exit Tickets'], ['Customize Your Home Page'], ['Customize Morning Meeting']];
   function fallbackPrices() {
     var C = window.TT_ACCOUNT_CONFIG || {}, mo = parseFloat(String(C.priceMonthly || '3.99').replace(/[^0-9.]/g, '')), yr = parseFloat(String(C.priceYearly || '34.99').replace(/[^0-9.]/g, ''));
     var until = new Date((C.earlyUntil || '2027-01-01') + 'T00:00:00');
@@ -169,7 +170,7 @@
         h('span', { class: 'pm-icon', html: TT.icon('lock') }),
         h('h2', { text: copy[0] }), h('p', { class: 'muted', text: copy[1] }),
         h('div', { class: 'row center' }, TT.button('See What Plus Includes', { kind: 'primary big', onclick: function () { open(name); } }),
-          h('a', { class: 'btn big', href: name === 'trivia' ? '/games' : '/', text: name === 'trivia' ? 'Back to All Games' : 'Back to All Tools' })));
+          h('a', { class: 'btn big', href: name === 'trivia' || name === 'labyrinth' ? '/games' : '/', text: name === 'trivia' || name === 'labyrinth' ? 'Back to All Games' : 'Back to All Tools' })));
       el.append(gateCard);
     }
     paint();

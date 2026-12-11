@@ -27,7 +27,7 @@
   TT.PLAN_FEATURES = {
     free: [
       ['Every Board Widget and Daily Tool'],
-      ['Every Game but Trivia Showdown', 'Including all four math races'],
+      ['Every Game but Trivia Showdown and Silent Math Labyrinth', 'Including all four math races'],
       ['Saves to Your Account', 'Use it on any computer'],
       [PLANS.free.screens + ' Saved Board Screens'],
       [PLANS.free.classes + ' Class Lists'],
@@ -44,6 +44,7 @@
       ['Seating Chart', 'Build your room and seat your class'],
       ['Prompts', 'Writing, discussion and This or That by grade'],
       ['Trivia Showdown', 'Quiz-show game for 1 to 4 teams, with your own questions too'],
+      ['Silent Math Labyrinth', 'A whole-class math dungeon adventure, on the board or on student devices'],
       ['Your Own Bingo Word Lists', 'Any words you teach, with clues, saved for next time'],
       ['Customize Your Home Page', 'Your own categories, with tiles in your order'],
       ['Theme Colors', 'Pick a color for the whole site: Ocean, Forest, Sunset, Berry or Grape'],
@@ -797,7 +798,7 @@
       var plusP = pr.price(false, yearly, earlyOpen);
       cols.push(h('div', { class: 'plan-col featured' },
         h('div', { class: 'plan-top' }, h('h3', { text: 'Plus' }), h('span', { class: 'plan-tag', text: 'Recommended' })),
-        h('p', { class: 'plan-desc', text: 'Every escape room, Trivia Showdown, Seating Chart, Prompts and room for every class.' }),
+        h('p', { class: 'plan-desc', text: 'Every escape room, Trivia Showdown, Silent Math Labyrinth, Seating Chart, Prompts and room for every class.' }),
         priceBlock(money(plusP.now), plusP.was ? money(plusP.was) : ''),
         earlyOpen ? h('p', { class: 'plan-early' }, h('span', { class: 'plan-tag early-tag', text: 'Early Access · ' + Math.round(plusP.off * 100) + '% Off' }),
           h('small', { text: Math.round(plusP.off * 100) + (yearly ? '% off twelve months' : '% off every month') + ' for members who join by ' + untilText + '.' })) : null,
@@ -821,7 +822,7 @@
         }));
       return h('section', { class: 'pricing' },
         h('div', { class: 'pricing-head' }, h('h2', { text: 'Start Free. Upgrade Anytime.' }),
-          h('p', { class: 'muted', text: 'Every board widget, Daily tool and almost every game is free. Plus opens every escape room, Trivia Showdown, Seating Chart and Prompts.' }), toggle),
+          h('p', { class: 'muted', text: 'Every board widget, Daily tool and almost every game is free. Plus opens every escape room, Trivia Showdown, Silent Math Labyrinth, Seating Chart and Prompts.' }), toggle),
         h('div', { class: 'pricing-grid cols-' + cols.length }, cols));
     }
 

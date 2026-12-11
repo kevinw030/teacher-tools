@@ -136,10 +136,11 @@ body.pm-free .mob-item[href="/seating"]::after, body.pm-free .mob-item[href="/pr
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plan-plus { background-image: linear-gradient(135deg, #FFD54A, #FFB020); } }
 
 /* Trivia Showdown card on the Games page */
-body.pm-free a.tool[href="/trivia"]::after, body.pm-owner a.tool[href="/trivia"]::after {
+body.pm-free a.tool[href="/trivia"]::after, body.pm-owner a.tool[href="/trivia"]::after,
+body.pm-free a.tool[href="/labyrinth"]::after, body.pm-owner a.tool[href="/labyrinth"]::after {
   content: "Plus"; position: absolute; top: 16px; right: 16px; font-family: var(--body); font-size: 12px; font-weight: 800; line-height: 1; color: #fff; padding: 5px 10px; border-radius: 999px; background: var(--pm-grad); white-space: nowrap;
 }
-body.pm-free a.tool[href="/trivia"] .tool-icon { filter: saturate(.6); }
+body.pm-free a.tool[href="/trivia"] .tool-icon, body.pm-free a.tool[href="/labyrinth"] .tool-icon { filter: saturate(.6); }
 
 /* Sign-up: Who Is Making This Account? */
 .who-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 4px; }
