@@ -582,3 +582,11 @@
 .sm-intro-rules .sm-go { align-self: center; margin-top: 4px; }
 .sm-intro-rules .sm-rules { margin: 0; }
 .sm-tile { min-width: 70px; }
+/* The lantern hangs from his raised hand (point pose, mirrored). Hand = 11.9% across, 41.7% down the picture. */
+.ax-peek { right: 1%; bottom: 1%; width: 22cqw; rotate: 0deg; }
+.ax-peek-buddy { position: relative; z-index: 2; }
+.ax-peek-buddy .mascot { scale: -1 1; }
+.ax-lantern { left: -1.6%; top: 40.6%; width: 27%; z-index: 1; transform-origin: 50% 2%; animation: ax-swing 2.4s ease-in-out infinite alternate; }
+.ax-lglow { left: -24%; top: 44%; width: 70%; z-index: 0; }
+.ax-lantern { z-index: 3; }
+.ax-lantern { width: 31%; left: -3.6%; }
