@@ -8,6 +8,8 @@
 (function () {
   var TT = window.TT, h = TT.h, F = window.Fluency;
   var KEY = 'silent-math';
+  // Kevin (2026-12-11): dungeon names for the three levels. The saved values stay 1, 2, 3 (Fact Fluency's Starter, On Level, Challenge).
+  var LVN = ['Explorer', 'Adventurer', 'Hero'];
   var THINK = [[0, 'No Timer'], [5, '5 Sec'], [10, '10 Sec'], [15, '15 Sec'], [20, '20 Sec']];
   var SENS = [['low', 'Only Loud Talking'], ['mid', 'Normal'], ['high', 'Even Whispers']];
   function svg(p, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -163,7 +165,7 @@
         return h('div', { class: 'sm-tilebox' }, box, hint);
       }
       var OPHINT = { add: 'Adding, like 7 + 5', sub: 'Taking away, like 12 − 4', mul: 'Times facts, like 6 × 7', div: 'Sharing, like 42 ÷ 6', mix: 'A little of everything' };
-      var opName = F.opName(set.op), lvName0 = F.LEVELS[set.lv - 1] ? F.LEVELS[set.lv - 1][1] : '';
+      var opName = F.opName(set.op), lvName0 = LVN[set.lv - 1] || '';
       var whoText = set.who === 'class' ? present.length + ' players from ' + (TT.roster.lists().filter(function (l) { return l.id === TT.roster.activeId(); })[0] || { name: 'your class' }).name
         : set.who === 'typed' ? typedNames().length + ' typed names' : set.who === 'devices' ? 'Students join on their devices' : (set.count || 24) + ' players, no names';
       var sum = [
@@ -205,7 +207,7 @@
               who]),
             step('2', 'The Math', [
               row('Math', tiles('op', F.OPS.map(function (o) { return [o[0], o[1], '<span class="sm-op">' + o[2] + '</span>', OPHINT[o[0]]]; }), set.op, function (v) { set.op = v; keep(); setup(); })),
-              row('Level', tiles('lv', F.LEVELS.map(function (l, i) { return [+l[0], l[1], ic('stars', i + 1), F.HINT[set.op][i]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); })),
+              row('Level', tiles('lv', F.LEVELS.map(function (l, i) { return [+l[0], LVN[i], ic('stars', i + 1), F.HINT[set.op][i]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); })),
               row('Level Up', tiles('climb', [[1, 'On', ic('climb'), 'Problems get harder deeper in the dungeon.'], [0, 'Off', ic('flat'), 'Every problem stays at this level.']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }))]),
             step('3', 'The Dungeon', [
               row('Size', tiles('size', [[8, 'Short', ic('doors', 1), '8 doors. A quick game.'], [12, 'Medium', ic('doors', 2), '12 doors. A good fit for most classes.'], [16, 'Long', ic('doors', 3), '16 doors. A big adventure.']], set.gates, function (v) { set.gates = v; keep(); setup(); })),
@@ -350,7 +352,7 @@
     }
     function left() { return set.who !== 'none' ? game.names.length - game.out.length : game.count - game.gone; }
     function total() { return set.who !== 'none' ? game.names.length : game.count; }
-    function lvName() { return F.LEVELS[game.lv - 1][1]; }
+    function lvName() { return LVN[game.lv - 1]; }
     function play() {
       clear(); stage.classList.add('sm-play');
       var G = +set.gates || 12;
@@ -654,7 +656,7 @@
         h('div', { class: 'sm-stats' },
           h('span', null, h('b', { text: gates + ' of ' + g.gates }), ' Gates Opened'),
           h('span', null, h('b', { text: String(g.best || 0) }), ' Best Silent Streak'),
-          h('span', null, 'Reached ', h('b', { text: F.LEVELS[g.lv - 1][1] })),
+          h('span', null, 'Reached ', h('b', { text: LVN[g.lv - 1] })),
           LT ? h('span', { class: 'sm-stat-gems', html: LT.gem('#FF4D6D') }, h('b', { text: String(g.bag || 0) }), ' Class Gems') : null),
         h('div', { class: 'sm-actions' },
           h('button', { type: 'button', class: 'sm-btn main', html: IC.lips + '<span>Play Again</span>', onclick: start }),
