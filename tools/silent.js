@@ -55,6 +55,7 @@
     // Exit Tickets (assets/bingo-live.js). This screen is the "server": it sends 'silent' with the problem,
     // students send 'sans' with their answer, and a wrong (or missing) answer puts that card out on Reveal.
     var B = window.Bingo, LB = window.Lobby;
+    var lastPick = null, previews = {}, entering = null;
     var lastDone = null, conn = null, code = '', people = [], liveStatus = 'trying', onPeopleChange = null;
     function canLive() { return !!(B && B.connect && B.liveReady && B.liveReady() && LB); }
     function live() { return set.who === 'devices' && canLive(); }
@@ -112,7 +113,7 @@
         return b;
       }));
     }
-    function clear() { onPeopleChange = null; clearInterval(timer); timer = 0; body.textContent = ''; stage.className = 'ar-stage sm-stage'; }
+    function clear() { if (entering) { entering.stop(); entering = null; } onPeopleChange = null; clearInterval(timer); timer = 0; body.textContent = ''; stage.className = 'ar-stage sm-stage'; }
 
     // ---------- Setup ----------
     function setup() {
@@ -138,51 +139,83 @@
         ? h('div', { class: 'sm-who' }, h('p', { class: 'sm-note', text: 'Students join at edsidekick.com/join with a class code and answer on their own device. A wrong answer puts them out automatically. You can still tap a card for talking.' }))
         : h('div', { class: 'sm-who' }, h('label', { class: 'sm-count-row' }, h('span', { text: 'How Many Players?' }), countIn),
             h('p', { class: 'sm-note', text: 'No names on the screen. Tap Out each time someone is out.' }));
-      // Kevin (2026-12-09): "tidy up the game set up screen". Four numbered steps with one setting per row,
-      // and a summary + Enter button on the left that stays in view.
-      function row(label, hint, ctl) {
-        return h('div', { class: 'sm-row' }, h('div', { class: 'sm-row-l' }, h('b', { text: label }), hint ? h('small', { text: hint }) : null), h('div', { class: 'sm-row-r' }, ctl));
+      // Kevin (2026-12-09): "tidy up the game set up screen": four numbered steps, one setting per row.
+      // Kevin (2026-12-11): picture tiles with a one-line hint, a dungeon archway on the left and a live map preview.
+      function row(label, ctl) {
+        return h('div', { class: 'sm-row' }, h('div', { class: 'sm-row-l' }, h('b', { text: label })), h('div', { class: 'sm-row-r' }, ctl));
       }
       function step(n, title, kids) {
         return h('section', { class: 'sm-step' }, h('h3', { class: 'sm-step-t' }, h('span', { class: 'sm-step-n', text: n }), h('span', { text: title })), kids);
       }
+      var A = TT.silentArt;
+      function ic(name, n) { return A ? A.icon(name, n) : ''; }
+      // A row of picture tiles; the picked tile's hint shows under it (and pops when it was just tapped).
+      function tiles(key, list, cur, pick) {
+        var hint = h('p', { class: 'sm-hint' + (lastPick === key ? ' pop' : '') });
+        var box = h('div', { class: 'sm-tiles', role: 'radiogroup' }, list.map(function (o) {
+          var on = String(o[0]) === String(cur);
+          if (on) hint.textContent = o[3] || '';
+          var b = h('button', { type: 'button', class: 'sm-tile' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on) },
+            h('span', { class: 'sm-tile-ic', html: o[2] }), h('b', { text: o[1] }));
+          b.onclick = function () { lastPick = key; pick(o[0]); };
+          return b;
+        }));
+        return h('div', { class: 'sm-tilebox' }, box, hint);
+      }
+      var OPHINT = { add: 'Adding, like 7 + 5', sub: 'Taking away, like 12 − 4', mul: 'Times facts, like 6 × 7', div: 'Sharing, like 42 ÷ 6', mix: 'A little of everything' };
       var opName = F.opName(set.op), lvName0 = F.LEVELS[set.lv - 1] ? F.LEVELS[set.lv - 1][1] : '';
       var whoText = set.who === 'class' ? present.length + ' players from ' + (TT.roster.lists().filter(function (l) { return l.id === TT.roster.activeId(); })[0] || { name: 'your class' }).name
         : set.who === 'typed' ? typedNames().length + ' typed names' : set.who === 'devices' ? 'Students join on their devices' : (set.count || 24) + ' players, no names';
       var sum = [
         ['Players', whoText],
         ['Math', opName + ', ' + lvName0 + (set.climb ? ' (levels up)' : '')],
-        ['Labyrinth', (+set.gates || 12) + ' doors, the last is a Boss Door'],
         ['Think Time', set.think ? set.think + ' seconds, then it reveals' : 'You reveal each answer'],
         set.who !== 'none' ? ['Magic Totems', set.totems ? set.totems + ' each' : 'None'] : null,
         ['Mode', silent() ? 'Silent' + (set.meter ? ', Shh Meter on' : ', no microphone') : 'Standard (talking is okay)']
       ].filter(Boolean);
+      var G0 = +set.gates || 12;
+      // The live map preview: the same kind of maze the game uses, with gem spots and the Boss Door.
+      if (!previews[G0] && TT.silentMaze) { previews[G0] = TT.silentMaze({ gates: G0, mini: true, gems: true }); previews[G0].mark(G0 - 1, 'boss'); }
+      var pv = previews[G0];
+      var mapBox = pv ? h('div', { class: 'sm-pmap lv' + set.lv + (lastPick === 'size' || lastPick === 'lv' ? ' pop' : '') },
+        h('div', { class: 'sm-pmap-map' }, pv.el),
+        h('ul', { class: 'sm-pmap-key' },
+          h('li', null, h('i', { class: 'k-door' }), h('span', { text: G0 + ' Doors' })),
+          h('li', null, h('i', { class: 'k-gem' }), h('span', { text: G0 + ' Gems' })),
+          h('li', null, h('i', { class: 'k-boss' }), h('span', { text: '1 Boss Door' })),
+          h('li', null, h('i', { class: 'k-chest' }), h('span', { text: 'Treasure' })),
+          h('li', { class: 'k-lv' }, h('span', { text: lvName0 + (set.climb ? ', levels up' : '') })))) : null;
+      var arch = A ? A.arch({ lit: true, peek: true, open: 'ajar' }) : null;
       body.append(
         h('div', { class: 'sm-setup-grid' },
           h('div', { class: 'sm-hero' },
             h('span', { class: 'sm-badge', html: (silent() ? IC.lips : IC.hand) + '<span>' + (silent() ? 'A Silent Game' : 'A Math Game') + '</span>' }),
             h('h2', { text: silent() ? 'Silent Math Labyrinth' : 'Math Labyrinth' }),
-            h('p', { text: silent() ? 'Each door in the dungeon is a math problem. Answer without a sound to open it. Collect gems and reach the treasure!' : 'Each door in the dungeon is a math problem. Get it right to open it. Collect gems and reach the treasure!' }),
+            arch ? arch.el : null,
             h('div', { class: 'sm-sum' },
               h('h3', { text: 'Your Game' }),
+              mapBox,
               h('dl', null, sum.map(function (x) { return h('div', null, h('dt', { text: x[0] }), h('dd', { text: x[1] })); })),
               h('button', { type: 'button', class: 'sm-go', onclick: start, html: IC.lips + '<span>Enter the Labyrinth</span>' }))),
           h('div', { class: 'sm-card sm-steps' },
             step('1', 'Who Is Playing?', [
-              pills([['class', 'Class List'], ['typed', 'Type Names']].concat(canLive() ? [['devices', 'Student Devices']] : []).concat([['none', 'No Names']]), set.who, function (v) { set.who = v; keep(); setup(); }),
+              tiles('who', [['class', 'Class List', ic('list'), 'Uses your saved class list. Each student gets a card.'], ['typed', 'Type Names', ic('pencil'), 'Type the names for this game.']]
+                .concat(canLive() ? [['devices', 'Student Devices', ic('tablet'), 'Students join with a class code and answer on their own device.']] : [])
+                .concat([['none', 'No Names', ic('people'), 'Just count players. No names on the screen.']]), set.who, function (v) { set.who = v; keep(); setup(); }),
               who]),
             step('2', 'The Math', [
-              row('Math', null, pills(F.OPS.map(function (o) { return [o[0], o[1]]; }), set.op, function (v) { set.op = v; keep(); setup(); })),
-              row('Level', F.HINT[set.op][set.lv - 1], pills(F.LEVELS.map(function (l) { return [+l[0], l[1]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); })),
-              row('Level Up', 'Harder deeper in', pills([[1, 'On'], [0, 'Off']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }))]),
+              row('Math', tiles('op', F.OPS.map(function (o) { return [o[0], o[1], '<span class="sm-op">' + o[2] + '</span>', OPHINT[o[0]]]; }), set.op, function (v) { set.op = v; keep(); setup(); })),
+              row('Level', tiles('lv', F.LEVELS.map(function (l, i) { return [+l[0], l[1], ic('stars', i + 1), F.HINT[set.op][i]]; }), set.lv, function (v) { set.lv = v; keep(); setup(); })),
+              row('Level Up', tiles('climb', [[1, 'On', ic('climb'), 'Problems get harder deeper in the dungeon.'], [0, 'Off', ic('flat'), 'Every problem stays at this level.']], set.climb ? 1 : 0, function (v) { set.climb = !!v; keep(); setup(); }))]),
             step('3', 'The Dungeon', [
-              row('Size', 'Doors to open', pills([[8, '8'], [12, '12'], [16, '16']], set.gates, function (v) { set.gates = v; keep(); setup(); })),
-              row('Think Time', 'Answer shows by itself', pills(THINK, set.think, function (v) { set.think = v; keep(); setup(); })),
-              set.who !== 'none' ? row('Magic Totems', 'Each one saves a player once', pills([[0, 'None'], [1, '1'], [2, '2'], [3, '3']], +set.totems || 0, function (v) { set.totems = v; keep(); setup(); })) : null]),
+              row('Size', tiles('size', [[8, 'Short', ic('doors', 1), '8 doors. A quick game.'], [12, 'Medium', ic('doors', 2), '12 doors. A good fit for most classes.'], [16, 'Long', ic('doors', 3), '16 doors. A big adventure.']], set.gates, function (v) { set.gates = v; keep(); setup(); })),
+              row('Think Time', tiles('think', THINK.map(function (t) { return [t[0], t[1], t[0] ? ic('hourglass') : ic('noTimer'), t[0] ? 'Students get ' + t[0] + ' seconds, then the answer shows by itself.' : 'You press Reveal for each answer.']; }), set.think, function (v) { set.think = v; keep(); setup(); })),
+              set.who !== 'none' ? row('Magic Totems', tiles('tot', [[0, 'None', ic('totems', 0), 'No saves. A wrong answer means out.'], [1, '1 Each', ic('totems', 1), 'Each student can be saved once.'], [2, '2 Each', ic('totems', 2), 'Each student can be saved two times.'], [3, '3 Each', ic('totems', 3), 'Each student can be saved three times.']], +set.totems || 0, function (v) { set.totems = v; keep(); setup(); })) : null]),
             step('4', 'Sound Rules', [
-              row('Mode', silent() ? 'No talking. Noise moves you back.' : 'No sound bar. Talking is okay.', pills([['silent', 'Silent'], ['standard', 'Standard']], set.mode, function (v) { set.mode = v; keep(); setup(); })),
-              silent() ? row('Shh Meter', set.meter ? 'Listens with the microphone' : 'Use the We Heard Talking button', pills([[1, 'On'], [0, 'Off']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); })) : null,
-              meterOn() ? row('Mic Sensitivity', null, sensRow()) : null]))));
+              row('Mode', tiles('mode', [['silent', 'Silent', ic('silent'), 'No talking. Noise moves the class back a door.'], ['standard', 'Standard', ic('talk'), 'No sound bar. Talking is okay.']], set.mode, function (v) { set.mode = v; keep(); setup(); })),
+              silent() ? row('Shh Meter', tiles('meter', [[1, 'On', ic('mic'), 'Listens with the microphone.'], [0, 'Off', ic('micOff'), 'You press We Heard Talking when you hear it.']], set.meter ? 1 : 0, function (v) { set.meter = !!v; keep(); setup(); })) : null,
+              meterOn() ? row('Mic Sensitivity', sensRow()) : null]))));
+      lastPick = null;
     }
     // Mic sensitivity: a 1 to 10 slider (here and on the sound bar during the game).
     function sensWord(n) { return n <= 3 ? 'Only Loud Talking' : n <= 7 ? 'Normal Talking' : 'Even Whispers'; }
@@ -270,22 +303,16 @@
       if (game.count < (info ? 1 : 2)) { setup(); return; }
       if (meterOn()) startMeter();
       clear(); stage.classList.add('sm-intro');
-      var mascot = TT.mascot ? TT.mascot() : null;
-      var count = h('div', { class: 'sm-count-big', 'aria-live': 'polite' });
-      body.append(h('div', { class: 'sm-intro-box' },
-        mascot ? h('div', { class: 'sm-intro-buddy' }, mascot) : null,
-        h('h2', { text: silent() ? 'The Silent Rules' : 'How to Play' }),
-        rulesRow(true),
-        count,
-        h('button', { type: 'button', class: 'sm-go', html: IC.lips + '<span>We’re Ready</span>', onclick: function () {
-          this.remove(); if (mascot) mascot.mood('point', 2000);
-          var n = 3; count.textContent = n; sound('tap');
-          timer = setInterval(function () {
-            n--; if (n > 0) { count.textContent = n; count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); sound('tap'); return; }
-            clearInterval(timer); timer = 0; play();
-          }, 900);
-        } })));
-      if (mascot) mascot.mood('wave', 1800);
+      // Kevin (2026-12-11): a grand entrance. The torches light, the doors creak open, then 3-2-1.
+      var A = TT.silentArt, arch = A ? A.arch({ lit: false }) : null;
+      var ready = h('button', { type: 'button', class: 'sm-go', html: IC.lips + '<span>We’re Ready</span>' });
+      var rules = h('div', { class: 'sm-intro-rules' }, h('h2', { text: silent() ? 'The Silent Rules' : 'How to Play' }), rulesRow(false), ready);
+      body.append(h('div', { class: 'sm-intro-box' }, arch ? h('div', { class: 'sm-intro-arch' }, arch.el) : null, rules));
+      ready.onclick = function () {
+        ready.disabled = true; rules.classList.add('going');
+        if (!arch) { play(); return; }
+        entering = A.entrance(arch, { go: function () { entering = null; if (game && stage.classList.contains('sm-intro')) play(); } });
+      };
     }
 
     // ---------- Play: the labyrinth ----------
@@ -445,7 +472,7 @@
         ui.next.hidden = false;
         if (game.info) autoOut();
         var boss = !!game.fact.boss;
-        if (boss) { ui.dg.beatBoss(); banner('Boss Beaten!', 'level'); }
+        if (boss) { ui.dg.quake(); ui.dg.beatBoss(); banner('Boss Beaten!', 'level'); }
         // This room's gem (the boss drops three). Collected when the class walks through the door.
         if (LT && !game.paid[game.gate]) ui.dg.gem(LT.color(game.gate), boss ? 3 : 1);
         var sur = runSurprise();
@@ -495,6 +522,7 @@
         game.gems[k] = (game.gems[k] || 0) + n;
       });
       ui.newGems = true; paintPlayers(); paintTop(); sendState();
+      var chip = ui.bag && ui.bag.parentNode; if (chip) { chip.classList.remove('up'); void chip.offsetWidth; chip.classList.add('up'); }
     }
     function nextGate() {
       if (!game || game.busy || !game.shown) return;
@@ -511,6 +539,7 @@
         game.busy = false;
         if (!final) { problem(); return; }
         ui.dg.openChest(); say('We found the treasure!', 'party', 2400); sound('coin');
+        if (TT.confetti) TT.confetti(ui.dg.el);   // Kevin's confetti shapes in the treasure room
         setTimeout(function () { if (game) finish(true); }, 1600);
       }
       ui.q.textContent = '?'; ui.a.textContent = '?'; ui.a.className = 'sm-a wait';
@@ -644,23 +673,29 @@
         m.stream = st; m.ctx = new (window.AudioContext || window.webkitAudioContext)();
         m.an = m.ctx.createAnalyser(); m.an.fftSize = 2048; m.buf = new Float32Array(m.an.fftSize);
         m.ctx.createMediaStreamSource(st).connect(m.an);
-        var lv = 0;
+        // Kevin (2026-12-11): the bar was jittery. Smooth the level with a quick attack and a slow release
+        // (time-based, so it is the same on fast and slow screens), and move the bar with transform.
+        var sdb = -70, lv = 0, last = performance.now(), hot = false, msgT = 0;
         (function frame() {
           if (meter !== m) return;
+          var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
           m.an.getFloatTimeDomainData(m.buf);
           var sum = 0; for (var i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
           var db = 20 * Math.log10(Math.sqrt(sum / m.buf.length) || 1e-6), lim = limit();
-          var p = Math.max(0, Math.min(1, (db + 62) / ((lim + 62) / 0.8)));
-          lv += (p - lv) * 0.25;
-          if (ui.meterMsg) ui.meterMsg.textContent = db > lim ? 'Too Loud!' : 'Nice and Quiet';
-          if (ui.bar && ui.bar.isConnected) { ui.bar.style.width = Math.round(lv * 100) + '%'; ui.bar.closest('.sm-meter').classList.toggle('hot', db > lim); }
-          var now = Date.now();
-          if (db > lim) { if (!m.over) m.over = now; } else m.over = 0;
-          if (m.over && now - m.over > 350 && ui.hear && ui.hear.isConnected) {
+          sdb += (db - sdb) * (1 - Math.exp(-dt / (db > sdb ? 0.08 : 0.45)));
+          var p = Math.max(0, Math.min(1, (sdb + 62) / ((lim + 62) / 0.8)));
+          lv += (p - lv) * (1 - Math.exp(-dt / 0.12));
+          // Hot turns on past the line and off only 3 dB under it, so it doesn't flicker at the edge.
+          if (!hot && sdb > lim) hot = true; else if (hot && sdb < lim - 3) hot = false;
+          if (ui.meterMsg && now - msgT > 400) { var w = hot ? 'Too Loud!' : 'Nice and Quiet'; if (ui.meterMsg.textContent !== w) { ui.meterMsg.textContent = w; msgT = now; } }
+          if (ui.bar && ui.bar.isConnected) { ui.bar.style.setProperty('--lv', lv.toFixed(3)); var box = ui.bar.closest('.sm-meter'); box.classList.toggle('hot', hot); box.classList.toggle('calm', !hot && lv < 0.55); }
+          var nowMs = Date.now();
+          if (hot) { if (!m.over) m.over = nowMs; } else m.over = 0;
+          if (m.over && nowMs - m.over > 350 && ui.hear && ui.hear.isConnected) {
             if (!m.showing) slideBack(true);
-            ui.hear.hidden = false; m.showing = now; stage.classList.add('sm-loud');
+            ui.hear.hidden = false; m.showing = nowMs; stage.classList.add('sm-loud');
           }
-          if (m.showing && now - m.showing > 1600) { m.showing = 0; if (ui.hear) ui.hear.hidden = true; stage.classList.remove('sm-loud'); }
+          if (m.showing && nowMs - m.showing > 1600) { m.showing = 0; if (ui.hear) ui.hear.hidden = true; stage.classList.remove('sm-loud'); }
           m.raf = requestAnimationFrame(frame);
         })();
       }).catch(function () { if (ui.meterMsg) ui.meterMsg.textContent = 'Microphone is off. Use We Heard Talking.'; });

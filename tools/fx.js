@@ -71,6 +71,19 @@
     bad: function () { note(311.13, 0, 0.3, 0.13, 'triangle'); note(233.08, 0.14, 0.5, 0.13, 'triangle'); },
     coin: function () { note(987.77, 0, 0.12, 0.12, 'triangle'); note(1318.5, 0.07, 0.5, 0.12, 'triangle'); },
     whoosh: function () { sweep(400, 2600, 0.32, 0.12); },
+    // A heavy wooden door creaking open (Kevin asked for it for the Math Labyrinth entrance, 2026-12-11).
+    creak: function () {
+      var t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(150, t + 0.5); o.frequency.linearRampToValueAtTime(110, t + 1.3);
+      f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 5;
+      lfo.type = 'square'; lfo.frequency.setValueAtTime(16, t); lfo.frequency.linearRampToValueAtTime(9, t + 1.3); lg.gain.value = 0.05;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.12); g.gain.setValueAtTime(0.07, t + 1.0); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
+      lfo.connect(lg).connect(g.gain);
+      o.connect(f).connect(g).connect(out); o.start(t); lfo.start(t); o.stop(t + 1.5); lfo.stop(t + 1.5);
+      clack(1.35, 0.12);
+    },
+    // A torch catching fire: a soft rising whoosh.
+    torch: function () { sweep(180, 1200, 0.45, 0.1); },
     // Dice: a quick rattle as they leave the hand, then a clack on each bounce (timed to tools/dice.js).
     dice: function () {
       for (var i = 0; i < 6; i++) clack(i * 0.035 + Math.random() * 0.02, 0.05 + Math.random() * 0.03);

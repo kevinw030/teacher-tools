@@ -126,7 +126,17 @@
       room: room,
       // The room's gem shows in the open doorway; take() flies it away when the class collects it.
       gem: function (color, n) { if (!L) return; gemEl.innerHTML = L.gem(color) + (n > 1 ? '<b>×' + n + '</b>' : ''); gemEl.hidden = false; gemEl.className = 'dg-gem in'; },
-      take: function () { if (!gemEl.hidden) gemEl.className = 'dg-gem take'; },
+      // Kevin (2026-12-11): gems sparkle as they're collected.
+      take: function () {
+        if (gemEl.hidden) return;
+        for (var k = 0; k < 10; k++) {
+          var a = k / 10 * Math.PI * 2, r = 6 + Math.random() * 6;
+          var sp = h('i', { class: 'dg-spark', style: 'left:50%;top:76%;--dx:' + (Math.cos(a) * r).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * r).toFixed(1) + 'cqw;animation-delay:' + (k % 3) * 60 + 'ms' });
+          world.append(sp); setTimeout(function (x) { x.remove(); }.bind(null, sp), 1200);
+        }
+        gemEl.className = 'dg-gem take';
+      },
+      quake: function () { el.classList.remove('dg-quake'); void el.offsetWidth; el.classList.add('dg-quake'); setTimeout(function () { el.classList.remove('dg-quake'); }, 600); },
       surprise: function (kind) { if (!L) return; var s = L.surprise(kind); prize.innerHTML = s.art; prize.hidden = false; prize.className = 'dg-prize in ' + kind; },
       beatBoss: function () { golem.classList.add('beaten'); },
       open: function () { door.classList.add('open'); },

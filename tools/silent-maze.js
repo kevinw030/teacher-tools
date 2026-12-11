@@ -77,6 +77,11 @@
     chest.append(s('circle', { r: 5.4, class: 'mz-chest-glow' }), s('rect', { x: -3.6, y: -1, width: 7.2, height: 4.6, rx: .8, class: 'mz-chest-box' }),
       s('path', { d: 'M-3.6 -1v-1.2a3.6 2.4 0 0 1 7.2 0V-1z', class: 'mz-chest-lid' }), s('rect', { x: -.8, y: -1.4, width: 1.6, height: 2, rx: .4, class: 'mz-chest-lock' }));
     svg.append(chest);
+    // Gem spots (the setup preview, Kevin 2026-12-11): one small gem in each room, between two doors.
+    if (opts.gems) gateAt.forEach(function (gi, k) {
+      var from = k ? gateAt[k - 1] : 0, p = xy(Math.round((from + gi) / 2)), g = s('path', { d: 'M' + (p[0] - 1.8) + ' ' + (p[1] - .6) + 'l1-1.4h1.6l1 1.4-1.8 2.4z', class: 'mz-gem' });
+      svg.append(g);
+    });
     // Gates
     var gates = gateAt.map(function (gi, k) {
       var p = xy(gi), g = s('g', { class: 'mz-gate', transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
