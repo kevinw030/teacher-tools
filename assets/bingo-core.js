@@ -87,7 +87,7 @@
   };
 
   // ---------- Picture words ----------
-  // Words that have a picture (Kevin's Thanksgiving stickers, assets/bingo/thanksgiving/). A card square or a
+  // Words that have a picture (Kevin's Thanksgiving and Christmas stickers, assets/bingo/<set>/). A card square or a
   // call with one of these words shows the picture with the word under it. Both screens use this same list.
   B.PIC_SETS = { thanksgiving: {
     'pumpkin pie': 'pumpkin-pie',
@@ -138,6 +138,55 @@
     'wooden spoon': 'wooden-spoon',
     'place setting': 'place-setting',
     'dinner bell': 'dinner-bell'
+  }, christmas: {
+    'christmas tree': 'christmas-tree',
+    'santa hat': 'santa-hat',
+    'candy cane': 'candy-cane',
+    'snowflake': 'snowflake',
+    'gift box': 'gift-box',
+    'stocking': 'stocking',
+    'snowman': 'snowman',
+    'reindeer': 'reindeer',
+    'jingle bell': 'jingle-bell',
+    'gingerbread man': 'gingerbread-man',
+    'holly': 'holly',
+    'star topper': 'star-topper',
+    'hot cocoa': 'hot-cocoa',
+    'elf hat': 'elf-hat',
+    'mittens': 'mittens',
+    'wreath': 'wreath',
+    'string lights': 'string-lights',
+    'ornament': 'ornament',
+    'sleigh': 'sleigh',
+    'fireplace': 'fireplace',
+    'angel': 'angel',
+    'star cookie': 'star-cookie',
+    'north pole sign': 'north-pole-sign',
+    'nutcracker': 'nutcracker',
+    'snow globe': 'snow-globe',
+    'santa claus': 'santa-claus',
+    'penguin': 'penguin',
+    'polar bear': 'polar-bear',
+    'wrapped candy': 'wrapped-candy',
+    'christmas card': 'christmas-card',
+    'pine cone': 'pine-cone',
+    'ribbon bow': 'ribbon-bow',
+    'christmas candle': 'candle',
+    'eggnog': 'eggnog',
+    'mistletoe': 'mistletoe',
+    'winter scarf': 'scarf',
+    'ice skates': 'ice-skates',
+    'present tag': 'present-tag',
+    'chimney': 'chimney',
+    'snowball': 'snowball',
+    'sled': 'sled',
+    'shooting star': 'shooting-star',
+    'toy train': 'toy-train',
+    'drum': 'drum',
+    'popcorn garland': 'popcorn-garland',
+    'snow castle': 'snow-castle',
+    'ski boots': 'ski-boots',
+    'jack-in-the-box': 'jack-in-the-box'
   } };
   var PIC = {};
   Object.keys(B.PIC_SETS).forEach(function (set) { Object.keys(B.PIC_SETS[set]).forEach(function (w) { PIC[w] = '/assets/bingo/' + set + '/' + B.PIC_SETS[set][w] + '.webp'; }); });
